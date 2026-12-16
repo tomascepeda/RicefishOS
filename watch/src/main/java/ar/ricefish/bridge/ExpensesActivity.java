@@ -21,10 +21,12 @@ public final class ExpensesActivity extends TravelScreen {
         for(var e:sums.entrySet())text(e.getKey()+" "+e.getValue().toPlainString(),16,WatchUi.INK);
         String target=CODES[Math.max(0,Math.min(CODES.length-1,store("expenses").getInt("base",1)))];
         try{
-            JSONObject data=new JSONObject(getSharedPreferences("currency_cache",MODE_PRIVATE).getString("data",""));JSONObject rates=data.getJSONObject("rates");
-            BigDecimal converted=BigDecimal.ZERO;for(var e:sums.entrySet())converted=converted.add(CurrencyMath.convert(e.getValue(),new BigDecimal(rates.getString(e.getKey())),new BigDecimal(rates.getString(target))));
-            text("Total referencial: "+converted.setScale(2,RoundingMode.HALF_UP)+" "+target,20,WatchUi.GREEN);
-            long updated=data.getLong("time_last_update_unix");text("Cotización de "+Instant.ofEpochSecond(updated)+" · no es el tipo de cambio de cada compra.",11,WatchUi.MUTED);
+            boolean needsRates=sums.keySet().stream().anyMatch(code->!code.equals(target));
+            JSONObject data=needsRates?new JSONObject(getSharedPreferences("currency_cache",MODE_PRIVATE).getString("data","")):null;
+            JSONObject rates=needsRates?data.getJSONObject("rates"):null;
+            BigDecimal converted=BigDecimal.ZERO;for(var e:sums.entrySet())converted=converted.add(e.getKey().equals(target)?e.getValue():CurrencyMath.convert(e.getValue(),new BigDecimal(rates.getString(e.getKey())),new BigDecimal(rates.getString(target))));
+            text((needsRates?"Total referencial: ":"Total: ")+converted.setScale(2,RoundingMode.HALF_UP)+" "+target,20,WatchUi.GREEN);
+            if(needsRates){long updated=data.getLong("time_last_update_unix");text("Cotización de "+Instant.ofEpochSecond(updated)+(Instant.now().getEpochSecond()>=data.getLong("time_next_update_unix")?" · vencida":"")+" · no es el tipo de cambio de cada compra.",11,WatchUi.MUTED);}
             String saved=store("expenses").getString("budget","");if(!saved.isEmpty())text("Restante aprox.: "+TravelMath.amount(saved).subtract(converted).setScale(2,RoundingMode.HALF_UP)+" "+target,15,WatchUi.INK);
         }catch(Exception e){text("Para total convertido, descargá cotizaciones en Divisas.",12,WatchUi.MUTED);}
         action("Actualizar en Divisas",()->open(CurrencyActivity.class));
