@@ -28,7 +28,7 @@ public final class BridgeService extends Service {
     private boolean callActions,actionWriting;
     private long session,pendingLabelUid=-1,pendingLabelRevision,revision;
     private final HashMap<Long,Long> revisions=new HashMap<>();
-    public record CallCard(long session,long revision,long uid,String positive,String negative){}
+    public record CallCard(long session,long revision,long uid,int category,String positive,String negative){}
     private final Runnable actionTimeout=()->fail("Sin confirmación de la acción · reconectando");
     private boolean running,preview,ready,writing,blocked;
     private int retries,discoveries;
@@ -80,7 +80,7 @@ public final class BridgeService extends Service {
     public boolean isCallActions(){return callActions;}
     public java.util.List<CallCard> callCards(){
         ArrayList<CallCard> cards=new ArrayList<>();if(!visible||!callActions||!ready||writing||pending!=null||pendingLabels!=null||blocked)return cards;
-        for(var e:callLabels.entrySet())if(!acted.contains(e.getKey())&&callEvents.containsKey(e.getKey()))cards.add(new CallCard(session,revisions.getOrDefault(e.getKey(),0L),e.getKey(),e.getValue().positive(),e.getValue().negative()));return cards;
+        for(var e:callLabels.entrySet())if(!acted.contains(e.getKey())&&callEvents.containsKey(e.getKey()))cards.add(new CallCard(session,revisions.getOrDefault(e.getKey(),0L),e.getKey(),callEvents.get(e.getKey()).category(),e.getValue().positive(),e.getValue().negative()));return cards;
     }
     public void setCallActions(boolean value){boolean next=visible&&value;if(next==callActions)return;callActions=next;if(phone!=null&&running){retries=0;connect();}}
     public boolean perform(CallCard card,int action,String label){
@@ -182,7 +182,7 @@ public final class BridgeService extends Service {
         });}
         @Override public void onCharacteristicWrite(BluetoothGatt g,BluetoothGattCharacteristic c,int s){post(g,()->{
             if(!Ancs.CONTROL.equals(c.getUuid()))return;writing=false;
-            if(actionWriting){actionWriting=false;main.removeCallbacks(actionTimeout);setState(s==BluetoothGatt.GATT_SUCCESS?"Acción aceptada por iPhone · verificá la llamada":"Acción rechazada: "+s);pump();return;}
+            if(actionWriting){actionWriting=false;main.removeCallbacks(actionTimeout);setState(s==BluetoothGatt.GATT_SUCCESS?"Acción aceptada por iPhone · verificá el resultado":"Acción rechazada: "+s);pump();return;}
             if(s!=BluetoothGatt.GATT_SUCCESS){blockPreview("Control Point rechazado: "+s);return;}pump();
         });}
         @Override public void onCharacteristicChanged(BluetoothGatt g,BluetoothGattCharacteristic c){
@@ -199,7 +199,7 @@ public final class BridgeService extends Service {
                     active.put(e.uid(),NotificationPolicy.incomingCall(e.category())?"Llamada entrante":NotificationPolicy.missedCall(e.category())?"Llamada perdida":Ancs.category(e.category()));
                     if(e.type()==0&&(e.flags()&4)==0&&ready)alert();
                     if(preview&&!blocked&&queue.size()<30)queue.add(e.uid());
-                    if(callActions&&visible&&!blocked&&e.category()==1&&(e.flags()&24)!=0){callEvents.put(e.uid(),e);revisions.put(e.uid(),++revision);callLabels.remove(e.uid());if(!acted.contains(e.uid()))labelQueue.add(e.uid());}
+                    if(callActions&&visible&&!blocked&&(e.flags()&24)!=0){callEvents.put(e.uid(),e);revisions.put(e.uid(),++revision);callLabels.remove(e.uid());if(!acted.contains(e.uid()))labelQueue.add(e.uid());}
                     else{callEvents.remove(e.uid());callLabels.remove(e.uid());labelQueue.remove(e.uid());revisions.remove(e.uid());}
                 }
                 while(active.size()>30){Long first=active.keySet().iterator().next();active.remove(first);queue.remove(first);callEvents.remove(first);callLabels.remove(first);labelQueue.remove(first);revisions.remove(first);acted.remove(first);}
