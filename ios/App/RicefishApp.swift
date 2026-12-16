@@ -6,6 +6,7 @@ import UniformTypeIdentifiers
     var body: some Scene { WindowGroup { ContentView() } }
 }
 struct ContentView: View {
+    @StateObject private var transfer=StepTransfer()
     @State private var session: StepSession?
     @State private var importing=false
     @State private var saving=false
@@ -15,6 +16,12 @@ struct ContentView: View {
         NavigationStack {
             Form {
                 Section("Actividad") {
+                    Button("Buscar reloj por Bluetooth") { transfer.scan() }.disabled(saving)
+                    ForEach(transfer.watches) { watch in
+                        Button(watch.name) { transfer.connect(watch) }.disabled(saving)
+                    }
+                    Text(transfer.status).font(.footnote)
+                    Button("Cancelar búsqueda") { transfer.stop() }
                     Button("Importar sesión JSON") { importing=true }.disabled(saving)
                     if let s=session {
                         Text("\(s.steps) pasos")
@@ -26,10 +33,12 @@ struct ContentView: View {
                     Text(status).font(.footnote)
                 }
                 Section("Privacidad") {
-                    Text("Importación manual; no hay servidor ni sincronización automática. No importes una sesión que ya registraste con otra app.")
+                    Text("Transferencia local por Bluetooth o archivo; no hay servidor ni sincronización en segundo plano. No importes una sesión que ya registraste con otra app.")
                 }
             }.navigationTitle("RicefishOS")
-        }.fileImporter(isPresented:$importing,allowedContentTypes:[.json]) { result in
+        }.onReceive(transfer.$received) { value in
+            if let value=value,!saving { session=value;status="Revisá la sesión antes de guardarla." }
+        }.onDisappear { transfer.stop() }.fileImporter(isPresented:$importing,allowedContentTypes:[.json]) { result in
             session=nil
             do {
                 let url=try result.get()
