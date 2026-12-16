@@ -1,0 +1,23 @@
+import XCTest
+import Foundation
+@testable import RicefishCore
+final class HealthRecordTests:XCTestCase {
+    func testHeart()throws{
+        let id=UUID()
+        let json=Data("{\"id\":\"\(id.uuidString)\",\"kind\":\"heart\",\"bpm\":72,\"time\":100}".utf8)
+        guard case .heart(let value)=try HealthRecord.decode(json) else {return XCTFail("Wrong record")}
+        XCTAssertEqual(value.bpm,72);XCTAssertEqual(value.id,id)
+        let invalid=Data("{\"id\":\"\(id.uuidString)\",\"kind\":\"heart\",\"bpm\":999,\"time\":100}".utf8)
+        XCTAssertThrowsError(try HealthRecord.decode(invalid))
+    }
+    func testWorkout()throws {
+        let valid=StepSession(id:UUID(),steps:30,start:100,end:110,workout:"walking")
+        XCTAssertEqual(try HealthRecord.decode(JSONEncoder().encode(valid)),.steps(valid))
+        let invalid=StepSession(id:UUID(),steps:30,start:100,end:110,workout:"unknown")
+        XCTAssertThrowsError(try HealthRecord.decode(JSONEncoder().encode(invalid)))
+    }
+    func testLegacy()throws{
+        let value=StepSession(id:UUID(),steps:30,start:100,end:110)
+        XCTAssertEqual(try HealthRecord.decode(JSONEncoder().encode(value)),.steps(value))
+    }
+}

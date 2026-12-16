@@ -20,15 +20,18 @@ public final class StepSessionActivity extends Activity implements SensorEventLi
     private static final int SESSION_GOAL=1000;
     private Button start,finish;
     private boolean measuring;
+    private Spinner workout;
+    private String workoutKind;
     private int baseline=-1,last=-1;
     private long startEpoch,startElapsed;
     private final Handler handler=new Handler(Looper.getMainLooper());
     private final Runnable expiry=()->cancel("Sesión de una hora finalizada sin exportar.");
     @Override public void onCreate(Bundle b){
-        super.onCreate(b);manager=getSystemService(SensorManager.class);
+        super.onCreate(b);getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE);manager=getSystemService(SensorManager.class);
         counter=manager.getDefaultSensor(Sensor.TYPE_STEP_COUNTER);
         LinearLayout layout=new LinearLayout(this);layout.setOrientation(1);layout.setPadding(WatchUi.dp(this,14),WatchUi.dp(this,8),WatchUi.dp(this,14),WatchUi.dp(this,14));ScrollView scroll=new ScrollView(this);scroll.addView(layout);setContentView(scroll);
-        layout.addView(WatchUi.heading(this,"Actividad"));
+        layout.addView(WatchUi.heading(this,"Entrenamiento"));
+        workout=new Spinner(this);workout.setAdapter(new ArrayAdapter<String>(this,android.R.layout.simple_spinner_dropdown_item,new String[]{"Solo pasos","Caminata","Carrera","Otro"}));WatchUi.add(layout,workout);
         ring=new ProgressRing(this);LinearLayout.LayoutParams ringParams=new LinearLayout.LayoutParams(WatchUi.dp(this,100),WatchUi.dp(this,100));ringParams.gravity=android.view.Gravity.CENTER;layout.addView(ring,ringParams);ring.setProgress(-1,SESSION_GOAL,"pasos",WatchUi.GREEN);
         TextView goal=WatchUi.text(this,"Meta de esta sesión: 1.000 pasos",11,WatchUi.MUTED);goal.setGravity(android.view.Gravity.CENTER);WatchUi.add(layout,goal);
         status=WatchUi.text(this,counter==null?"Sensor de pasos no disponible":"Iniciá una sesión de hasta una hora.",16,WatchUi.GREEN);status.setGravity(android.view.Gravity.CENTER);WatchUi.add(layout,status);
@@ -43,7 +46,7 @@ public final class StepSessionActivity extends Activity implements SensorEventLi
     @Override public void onRequestPermissionsResult(int r,String[] p,int[] g){super.onRequestPermissionsResult(r,p,g);if(r==7&&g.length>0&&g[0]==PackageManager.PERMISSION_GRANTED)begin();}
     private void begin(){
         if(counter==null||measuring)return;
-        baseline=-1;last=-1;measuring=true;ring.setProgress(-1,SESSION_GOAL,"pasos",WatchUi.GREEN);
+        workoutKind=new String[]{"","walking","running","other"}[workout.getSelectedItemPosition()];workout.setEnabled(false);baseline=-1;last=-1;measuring=true;ring.setProgress(-1,SESSION_GOAL,"pasos",WatchUi.GREEN);
         if(!manager.registerListener(this,counter,SensorManager.SENSOR_DELAY_NORMAL)){cancel("No se pudo iniciar sensor.");return;}
         start.setEnabled(false);finish.setEnabled(false);status.setText("Esperando lectura inicial del sensor…");
         handler.postDelayed(expiry,3600000);
@@ -63,16 +66,18 @@ public final class StepSessionActivity extends Activity implements SensorEventLi
         if(!measuring||baseline<0||last<=baseline)return;
         long duration=(SystemClock.elapsedRealtime()-startElapsed)/1000;
         if(duration<1||duration>3600){cancel("Duración inválida.");return;}
-        AtomicFile file=new AtomicFile(new File(getFilesDir(),"step-session.json"));FileOutputStream out=null;
+        AtomicFile file=new AtomicFile(new File(getFilesDir(),"step-session.json"));FileOutputStream out=null;boolean historySaved=false;
         try{
             JSONObject json=new JSONObject().put("id",UUID.randomUUID().toString()).put("steps",last-baseline).put("start",startEpoch).put("end",startEpoch+duration);
+            if(!workoutKind.isEmpty())json.put("workout",workoutKind);
+            new HealthHistory(this).save(json);historySaved=true;
             out=file.startWrite();out.write(json.toString().getBytes(StandardCharsets.UTF_8));file.finishWrite(out);out=null;
-            cancel("Sesión exportada. Extraer JSON desde ADB.");
-        }catch(Exception ex){if(out!=null)file.failWrite(out);cancel("No se pudo exportar.");}
+            cancel("Sesión guardada en Historial. Podés compartirla.");
+        }catch(Exception ex){if(out!=null)file.failWrite(out);cancel(historySaved?"Guardado en Historial; exportación rápida no disponible.":"No se pudo guardar. Revisá el espacio del historial.");}
     }
     private void cancel(String reason){
         measuring=false;manager.unregisterListener(this);handler.removeCallbacks(expiry);baseline=-1;last=-1;
-        start.setEnabled(counter!=null);finish.setEnabled(false);status.setText(reason);
+        workout.setEnabled(true);start.setEnabled(counter!=null);finish.setEnabled(false);status.setText(reason);
     }
     @Override protected void onStop(){if(measuring)cancel("Sesión cancelada al salir.");super.onStop();}
 }

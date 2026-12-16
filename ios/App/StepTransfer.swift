@@ -11,14 +11,15 @@ final class StepTransfer: NSObject, ObservableObject, CBCentralManagerDelegate, 
     static let service=CBUUID(string:"FA3B9D01-9D91-4E25-A841-1937DB2BAF40")
     static let session=CBUUID(string:"FA3B9D02-9D91-4E25-A841-1937DB2BAF40")
     @Published private(set) var watches=[Watch]()
-    @Published private(set) var status="Abrí Enviar pasos en el reloj."
-    @Published private(set) var received:StepSession?
+    @Published private(set) var status="Abrí Historial o Enviar pasos en el reloj."
+    @Published private(set) var received:HealthRecord?
     private var central:CBCentralManager?
     private var active:CBPeripheral?
     private var timeout:DispatchWorkItem?
     private var wantsScan=false
     func scan(){
         stop();received=nil;watches=[];wantsScan=true
+        scheduleTimeout()
         if central==nil{central=CBCentralManager(delegate:self,queue:.main)}
         else if central?.state == .poweredOn { begin() }
     }
@@ -68,7 +69,7 @@ final class StepTransfer: NSObject, ObservableObject, CBCentralManagerDelegate, 
         guard active===p,c.uuid==Self.session else{return}
         do{
             guard error==nil,let bytes=c.value else{throw StepSession.ValidationError.invalidSession}
-            received=try StepSession.decode(bytes);stop();status="Sesión recibida. Revisala antes de guardar."
+            received=try HealthRecord.decode(bytes);stop();status="Sesión recibida. Revisala antes de guardar."
         }catch{fail("Transferencia rechazada o sesión inválida. Confirmá el vínculo en el reloj.")}
     }
 }

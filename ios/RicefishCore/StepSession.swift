@@ -5,12 +5,14 @@ public struct StepSession: Codable, Equatable {
     public let steps: Int
     public let start: Int64
     public let end: Int64
-    public init(id: UUID, steps: Int, start: Int64, end: Int64) {
-        self.id=id; self.steps=steps; self.start=start; self.end=end
+    public let workout: String?
+    public init(id: UUID, steps: Int, start: Int64, end: Int64, workout: String? = nil) {
+        self.id=id; self.steps=steps; self.start=start; self.end=end; self.workout=workout
     }
     public func validate(now: Int64 = Int64(Date().timeIntervalSince1970)) throws {
         guard start >= 0, end > start, end <= now + 60,
-              end-start <= 3600, (1...20000).contains(steps) else {
+              end-start <= 3600, (1...20000).contains(steps),
+              workout.map({ ["walking","running","other"].contains($0) }) ?? true else {
             throw ValidationError.invalidSession
         }
     }
