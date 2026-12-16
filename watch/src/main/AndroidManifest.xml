@@ -19,6 +19,7 @@
         <service android:name=".BridgeService" android:exported="false" android:foregroundServiceType="connectedDevice"/>
         <activity android:name=".FacePreviewActivity" android:exported="false"/>
         <activity android:name=".PairingActivity" android:exported="false"/>
+        <activity android:name=".MediaReceiveActivity" android:exported="false"/>
         <activity android:name=".MediaActivity" android:exported="false"/>
         <activity android:name=".StepTransferActivity" android:exported="false"/>
         <activity android:name=".StepSessionActivity" android:exported="false"/>
