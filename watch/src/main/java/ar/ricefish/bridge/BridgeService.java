@@ -16,7 +16,7 @@ public final class BridgeService extends Service {
     private BluetoothGatt gatt;
     private BluetoothGattCharacteristic control,notification,data;
     private String state="Desconectado";
-    private boolean visible,background;
+    private boolean visible,background,alerts;
     private final LocalBinder binder=new LocalBinder();
     private final LinkedHashMap<Long,String> active=new LinkedHashMap<>();
     private final LinkedHashSet<Long> queue=new LinkedHashSet<>();
@@ -26,11 +26,13 @@ public final class BridgeService extends Service {
     private final Runnable timeout=()->fail("Tiempo de espera agotado");
     private final Runnable requestTimeout=()->blockPreview("Tiempo de espera de atributos agotado");
     public static final String STOP="ar.ricefish.bridge.STOP";
-    private static final String CHANNEL="bridge_session";
+    private static final String CHANNEL="bridge_session", ALERT_CHANNEL="iphone_events";
     public final class LocalBinder extends Binder {public BridgeService service(){return BridgeService.this;}}
     @Override public void onCreate(){
         super.onCreate();adapter=getSystemService(BluetoothManager.class).getAdapter();
-        getSystemService(NotificationManager.class).createNotificationChannel(new NotificationChannel(CHANNEL,"Conexión RicefishOS",NotificationManager.IMPORTANCE_LOW));
+        NotificationManager nm=getSystemService(NotificationManager.class);
+        nm.createNotificationChannel(new NotificationChannel(CHANNEL,"Conexión RicefishOS",NotificationManager.IMPORTANCE_LOW));
+        nm.createNotificationChannel(new NotificationChannel(ALERT_CHANNEL,"Avisos genéricos de iPhone",NotificationManager.IMPORTANCE_DEFAULT));
     }
     @Override public IBinder onBind(Intent i){return binder;}
     @Override public int onStartCommand(Intent i,int flags,int id){
@@ -52,8 +54,20 @@ public final class BridgeService extends Service {
     public String state(){return state;}
     public String events(){return visible?String.join("\n\n",active.values()):"";}
     public boolean isBackground(){return background;}
+    public boolean isAlerts(){return alerts;}
+    public void setAlerts(boolean enabled){alerts=enabled;if(!enabled)clearAlert();}
+    private void clearAlert(){getSystemService(NotificationManager.class).cancel(43);}
+    private void alert(){
+        if(!alerts||!background||visible)return;
+        PendingIntent open=PendingIntent.getActivity(this,0,new Intent(this,MainActivity.class),PendingIntent.FLAG_IMMUTABLE|PendingIntent.FLAG_UPDATE_CURRENT);
+        Notification n=new Notification.Builder(this,ALERT_CHANNEL).setSmallIcon(android.R.drawable.ic_dialog_info)
+            .setContentTitle("iPhone").setContentText("Nueva notificación").setContentIntent(open)
+            .setVisibility(Notification.VISIBILITY_SECRET).setAutoCancel(true).build();
+        try{getSystemService(NotificationManager.class).notify(43,n);}catch(SecurityException ignored){}
+    }
     public void setVisible(boolean value){
         visible=value;
+        if(value)clearAlert();
         if(!value){
             if(!background){stopSession();return;}
             if(preview){preview=false;retries=0;if(phone!=null)connect();}
@@ -70,13 +84,13 @@ public final class BridgeService extends Service {
         if(phone!=null&&running)connect();
     }
     public void stopSession(){
-        running=false;phone=null;preview=false;background=false;close();state="Desconectado";
+        running=false;phone=null;preview=false;background=false;alerts=false;close();state="Desconectado";
         stopForeground(STOP_FOREGROUND_REMOVE);stopSelf();
     }
     @Override public void onDestroy(){running=false;phone=null;close();super.onDestroy();}
     private void setState(String value){state=value;}
     private void close(){
-        main.removeCallbacksAndMessages(null);
+        main.removeCallbacksAndMessages(null);clearAlert();
         BluetoothGatt old=gatt;gatt=null;
         if(old!=null){try{old.disconnect();old.close();}catch(SecurityException ignored){}}
         ready=false;writing=false;blocked=false;pending=null;control=null;notification=null;data=null;queue.clear();active.clear();
@@ -135,9 +149,10 @@ public final class BridgeService extends Service {
         if(Ancs.NOTIFICATION.equals(id)){
             try{
                 Ancs.Event e=Ancs.parse(value);
-                if(e.type()==2){active.remove(e.uid());queue.remove(e.uid());}
+                if(e.type()==2){active.remove(e.uid());queue.remove(e.uid());if(active.isEmpty())clearAlert();}
                 else if(e.type()==0||e.type()==1){
                     active.put(e.uid(),Ancs.category(e.category()));
+                    if(e.type()==0&&(e.flags()&4)==0&&ready)alert();
                     if(preview&&!blocked&&queue.size()<30)queue.add(e.uid());
                 }
                 while(active.size()>30){Long first=active.keySet().iterator().next();active.remove(first);queue.remove(first);}
