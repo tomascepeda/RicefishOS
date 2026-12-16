@@ -15,6 +15,7 @@ public final class DailyHealthService extends Service implements SensorEventList
     private final Handler handler=new Handler(Looper.getMainLooper());
     private SensorManager sensors;private Sensor step,heart;
     private DailyHealthStore store;private DailyCounter counter;private MovementHint movement;
+    static boolean live;
     private boolean running,pulseEnabled,hints,pulseWindow;private long started,expires,pulseStart;
     private String token;
     private final Runnable endPulse=()->{if(pulseWindow){sensors.unregisterListener(this,heart);pulseWindow=false;}};
@@ -37,7 +38,7 @@ public final class DailyHealthService extends Service implements SensorEventList
         try{
             if(Build.VERSION.SDK_INT>=34)startForeground(ID,notification(),ServiceInfo.FOREGROUND_SERVICE_TYPE_HEALTH);else startForeground(ID,notification());
             if(step==null||Build.VERSION.SDK_INT>=29&&checkSelfPermission(Manifest.permission.ACTIVITY_RECOGNITION)!=PackageManager.PERMISSION_GRANTED||!sensors.registerListener(this,step,SensorManager.SENSOR_DELAY_NORMAL,60000000)){finish("Sensor de pasos o permiso no disponible");return START_NOT_STICKY;}
-            running=true;store.active(true,"Seguimiento activo · cobertura parcial desde el inicio");handler.post(nextPulse);handler.post(limit);
+            running=true;live=true;store.active(true,"Seguimiento activo · cobertura parcial desde el inicio");handler.post(nextPulse);handler.post(limit);
         }catch(RuntimeException e){finish("No se pudo iniciar el seguimiento");}
         return START_NOT_STICKY;
     }
@@ -68,6 +69,6 @@ public final class DailyHealthService extends Service implements SensorEventList
         try{getSystemService(NotificationManager.class).notify(HINT,new Notification.Builder(this,"movement_hint").setSmallIcon(android.R.drawable.ic_dialog_info).setContentTitle("¿Registrar actividad?").setContentText("Se detectó movimiento sostenido. Iniciá una sesión si querés.").setContentIntent(open).setAutoCancel(true).setVisibility(Notification.VISIBILITY_PRIVATE).build());}catch(RuntimeException ignored){}
     }
     @Override public void onAccuracyChanged(Sensor s,int accuracy){}
-    private void finish(String status){running=false;handler.removeCallbacksAndMessages(null);if(sensors!=null)sensors.unregisterListener(this);pulseWindow=false;store.active(false,status);stopForeground(STOP_FOREGROUND_REMOVE);stopSelf();}
-    @Override public void onDestroy(){if(running){running=false;store.active(false,"Seguimiento interrumpido");}handler.removeCallbacksAndMessages(null);if(sensors!=null)sensors.unregisterListener(this);super.onDestroy();}
+    private void finish(String status){running=false;live=false;handler.removeCallbacksAndMessages(null);if(sensors!=null)sensors.unregisterListener(this);pulseWindow=false;store.active(false,status);stopForeground(STOP_FOREGROUND_REMOVE);stopSelf();}
+    @Override public void onDestroy(){live=false;if(running){running=false;if(store.active())store.active(false,"Seguimiento interrumpido");}handler.removeCallbacksAndMessages(null);if(sensors!=null)sensors.unregisterListener(this);super.onDestroy();}
 }
