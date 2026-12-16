@@ -19,13 +19,14 @@ public final class StepTransferActivity extends Activity {
     private final Handler main=new Handler(Looper.getMainLooper());
     private BluetoothManager manager;private BluetoothGattServer server;private BluetoothLeAdvertiser advertiser;
     private AdvertiseCallback advertising;private BluetoothDevice recipient;private byte[] payload;
+    private String recordId;
     private TextView status;private LinearLayout devices;private int generation,mtu=23;
     private final Runnable timeout=()->stop("Ventana finalizada");
     @Override public void onCreate(Bundle state){
-        super.onCreate(state);
+        super.onCreate(state);getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE);recordId=getIntent().getStringExtra("recordId");
         manager=getSystemService(BluetoothManager.class);
         LinearLayout body=new LinearLayout(this);body.setOrientation(1);body.setPadding(WatchUi.dp(this,14),WatchUi.dp(this,8),WatchUi.dp(this,14),WatchUi.dp(this,14));ScrollView scroll=new ScrollView(this);scroll.addView(body);setContentView(scroll);
-        body.addView(WatchUi.heading(this,"Compartir actividad"));
+        body.addView(WatchUi.heading(this,"Compartir salud"));
         status=WatchUi.text(this,"Seleccioná el iPhone ya vinculado.",13,WatchUi.MUTED);WatchUi.add(body,status);
         WatchUi.add(body,WatchUi.action(this,"Cancelar envío",0xff572020,()->stop("Cancelado")));
         devices=new LinearLayout(this);devices.setOrientation(1);body.addView(devices);
@@ -45,6 +46,9 @@ public final class StepTransferActivity extends Activity {
     }
     private void share(BluetoothDevice d){
         stop("Preparando…");
+        if(recordId!=null){
+            try{payload=new HealthHistory(this).read(recordId);}catch(Exception ex){stop("Registro no disponible");return;}
+        }else{
         File f=new File(getFilesDir(),"step-session.json");
         if(!f.isFile()||f.length()<1||f.length()>512){status.setText("Primero exportá una sesión de pasos.");return;}
         try(InputStream in=new FileInputStream(f)){
@@ -52,6 +56,7 @@ public final class StepTransferActivity extends Activity {
             while((n=in.read(buf))!=-1){out.write(buf,0,n);if(out.size()>512)throw new IOException("size");}
             payload=out.toByteArray();
         }catch(IOException e){stop("No se pudo leer la sesión");return;}
+        }
         try{
             if(d.getBondState()!=BluetoothDevice.BOND_BONDED){stop("El iPhone debe estar vinculado");return;}
             recipient=d;mtu=23;int token=++generation;
