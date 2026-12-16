@@ -25,7 +25,7 @@ public final class CompassActivity extends TravelScreen implements SensorEventLi
     }
     private void showHotel(){var p=store("hotel");hotel.setText(p.contains("lat")?"Hotel: "+p.getString("lat","")+", "+p.getString("lon","")+"\nPrecisión "+p.getString("accuracy","")+" m":"Hotel no guardado");}
     @Override protected void onResume(){super.onResume();active=true;if(orientation!=null&&!sensors.registerListener(this,orientation,SensorManager.SENSOR_DELAY_UI))heading.setText("Sensor no disponible");}
-    @Override protected void onPause(){active=false;if(sensors!=null)sensors.unregisterListener(this);stopGps();last=null;super.onPause();}
+    @Override protected void onPause(){active=false;if(sensors!=null)sensors.unregisterListener(this);stopGps();last=null;fix.setText("Ubicación no consultada");super.onPause();}
     @Override public void onSensorChanged(SensorEvent e){
         if(!active||e.accuracy==SensorManager.SENSOR_STATUS_UNRELIABLE){heading.setText("Rumbo no confiable");return;}
         float[] r=new float[9],angles=new float[3];SensorManager.getRotationMatrixFromVector(r,e.values);SensorManager.getOrientation(r,angles);double deg=(Math.toDegrees(angles[0])+360)%360;
