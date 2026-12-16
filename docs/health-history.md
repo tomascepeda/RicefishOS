@@ -10,3 +10,6 @@
 
 ## Physical acceptance
 Verify real step and pulse sensor availability, permission rejection, screen exit, save failure/full history, deletion, reboot persistence, selected-peer BLE transfer, corrupted payload handling, and Apple Health authorization/save/duplicate behavior. Confirm timestamps against device time and test with the iPhone and watch together. No claims of sleep tracking, automatic workout detection, or continuous health sync.
+
+## v0.16 workout service
+An explicitly started workout continues when the activity closes, using a private foreground service and the step-counter sensor. The ongoing notification contains no health readings and offers save/discard. A session is capped at one hour from the start request, measured using elapsed realtime; expiry is checked when the service runs or receives sensor events. Deep sleep can delay expiry handling. No wake lock, boot receiver or automatic restart. Invalid/reset counters are rejected; no partial session is silently recovered after process death. Completed valid records use the existing history and Apple Health transfer. The pulse screen remains foreground-only. Test on the E3 with screen off, app switching, notification controls, battery saver, forced process death, sensor reset, and permission denial before enabling more continuous monitoring.
