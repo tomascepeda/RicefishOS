@@ -21,6 +21,9 @@ public final class DashboardActivity extends Activity {
     private final Handler handler=new Handler(Looper.getMainLooper());
     private final Runnable batteryTick=new Runnable(){public void run(){updateBattery();handler.postDelayed(this,30000);}};
     private TextView battery;
+    private ProgressRing batteryRing;
+    private final LinkedHashMap<String,Runnable> recent=new LinkedHashMap<>();
+    private final LinkedHashMap<String,WatchGlyph.Kind> recentGlyph=new LinkedHashMap<>();
     private int faceStyle;
     private int dp(float n){return WatchUi.dp(this,n);}
     @Override public void onCreate(Bundle saved){
@@ -33,14 +36,37 @@ public final class DashboardActivity extends Activity {
     }
     @Override protected void onResume(){super.onResume();handler.removeCallbacks(batteryTick);handler.post(batteryTick);}
     @Override protected void onPause(){handler.removeCallbacks(batteryTick);super.onPause();}
-    private void reset(String page){screen=page;battery=null;body.removeAllViews();scroll.scrollTo(0,0);}
+    private void reset(String page){
+        screen=page;battery=null;batteryRing=null;body.animate().cancel();body.removeAllViews();scroll.scrollTo(0,0);
+        body.setAlpha(.65f);body.setScaleX(.96f);body.setScaleY(.96f);
+        body.animate().alpha(1).scaleX(1).scaleY(1).setDuration(180).setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
+    }
     private int batteryPercent(){
         Intent i=registerReceiver(null,new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
         if(i==null)return -1;int level=i.getIntExtra(BatteryManager.EXTRA_LEVEL,-1),scale=i.getIntExtra(BatteryManager.EXTRA_SCALE,-1);
         return level>=0&&scale>0?Math.round(100f*level/scale):-1;
     }
-    private void updateBattery(){if(battery!=null){int p=batteryPercent();battery.setText(p<0?"—":p+"%");}}
-    private void open(Class<?> type){startActivity(new Intent(this,type));}
+    private void updateBattery(){if(battery!=null||batteryRing!=null){int p=batteryPercent();if(battery!=null)battery.setText(p<0?"—":p+"%");if(batteryRing!=null)batteryRing.setProgress(p,100,"%",WatchUi.GREEN);}}
+    private void open(Class<?> type){
+        String label=type==MainActivity.class?"Notificaciones":type==MediaActivity.class?"En reproducción":type==StepSessionActivity.class?"Actividad":type==StepTransferActivity.class?"Compartir":type==PairingActivity.class?"Bluetooth":"Esferas";
+        WatchGlyph.Kind kind=type==MainActivity.class?WatchGlyph.Kind.BELL:type==MediaActivity.class?WatchGlyph.Kind.MUSIC:type==StepSessionActivity.class?WatchGlyph.Kind.STEPS:type==StepTransferActivity.class?WatchGlyph.Kind.SHARE:type==PairingActivity.class?WatchGlyph.Kind.LINK:WatchGlyph.Kind.FACE;
+        remember(label,kind,()->open(type));startActivity(new Intent(this,type));
+    }
+    private void remember(String label,WatchGlyph.Kind glyph,Runnable action){
+        recent.remove(label);recentGlyph.remove(label);recent.put(label,action);recentGlyph.put(label,glyph);
+        if(recent.size()>6){String first=recent.keySet().iterator().next();recent.remove(first);recentGlyph.remove(first);}
+    }
+    private void showDock(){
+        reset("dock");body.addView(WatchUi.heading(this,"Recientes"));
+        ArrayList<String> names=new ArrayList<>(recent.keySet());Collections.reverse(names);
+        if(names.isEmpty())WatchUi.add(body,center("Las apps que abras aparecerán aquí",13,WatchUi.MUTED));
+        for(String name:names){
+            Button card=WatchUi.action(this,name,WatchUi.CARD,recent.get(name));card.setGravity(Gravity.CENTER_VERTICAL);
+            Drawable glyph=new WatchGlyph(recentGlyph.get(name),WatchUi.BLUE);glyph.setBounds(0,0,dp(28),dp(28));card.setCompoundDrawables(glyph,null,null,null);card.setCompoundDrawablePadding(dp(10));WatchUi.add(body,card);
+        }
+        WatchUi.add(body,WatchUi.action(this,"Todas las apps",WatchUi.CARD,this::showApps));
+        WatchUi.add(body,WatchUi.action(this,"Volver",WatchUi.CARD,this::showFace));
+    }
     private void settings(String action){try{startActivity(new Intent(action));}catch(ActivityNotFoundException ex){Toast.makeText(this,"Ajuste no disponible",Toast.LENGTH_SHORT).show();}}
     private TextView center(String text,float size,int color){TextView t=WatchUi.text(this,text,size,color);t.setGravity(Gravity.CENTER);return t;}
     private void showFace(){
@@ -48,15 +74,15 @@ public final class DashboardActivity extends Activity {
         TextClock date=new TextClock(this);date.setFormat12Hour("EEE d MMM");date.setFormat24Hour("EEE d MMM");
         date.setTextColor(faceStyle==1?WatchUi.ORANGE:WatchUi.GREEN);date.setTextSize(14);date.setGravity(Gravity.CENTER);body.addView(date);
         TextClock clock=new TextClock(this);clock.setFormat12Hour("h:mm");clock.setFormat24Hour("HH:mm");
-        clock.setTextSize(48);clock.setTextColor(Color.WHITE);clock.setGravity(Gravity.CENTER);
+        clock.setTextSize(52);clock.setTextColor(Color.WHITE);clock.setGravity(Gravity.CENTER);
         clock.setTypeface(Typeface.create(faceStyle==1?"sans-serif-light":"sans-serif-medium",Typeface.NORMAL));clock.setIncludeFontPadding(false);
         body.addView(clock,new LinearLayout.LayoutParams(-1,-2));
-        battery=center("—",14,WatchUi.MUTED);body.addView(battery);updateBattery();
+        batteryRing=new ProgressRing(this);body.addView(batteryRing,new LinearLayout.LayoutParams(dp(58),dp(58)));batteryRing.setOnClickListener(v->showControls());updateBattery();
         LinearLayout row=new LinearLayout(this);row.setGravity(Gravity.CENTER);body.addView(row);
-        tile(row,"Notificaciones",WatchGlyph.Kind.BELL,WatchUi.RED,()->open(MainActivity.class),44);
+        tile(row,"Actividad",WatchGlyph.Kind.STEPS,0xff20382a,()->open(StepSessionActivity.class),44);
         tile(row,"Aplicaciones",WatchGlyph.Kind.APPS,0xff35353a,this::showApps,44);
-        tile(row,"Centro de control",WatchGlyph.Kind.SETTINGS,0xff35353a,this::showControls,44);
-        TextView hint=center("Deslizá ↓ avisos · ↑ controles",11,WatchUi.MUTED);WatchUi.add(body,hint);
+        tile(row,"Notificaciones",WatchGlyph.Kind.BELL,0xff35353a,()->open(MainActivity.class),44);
+        TextView hint=center("↓ avisos · ↑ control · → recientes",11,WatchUi.MUTED);WatchUi.add(body,hint);
         clock.setOnLongClickListener(v->{showFacePicker();return true;});
         WatchUi.add(body,WatchUi.action(this,"Cambiar esfera",WatchUi.CARD,this::showFacePicker));
     }
@@ -78,15 +104,9 @@ public final class DashboardActivity extends Activity {
             new App("Bluetooth",WatchGlyph.Kind.LINK,WatchUi.BLUE,()->open(PairingActivity.class)),
             new App("Ajustes",WatchGlyph.Kind.SETTINGS,0xff68686e,()->settings(Settings.ACTION_SETTINGS)),
             new App("Esferas",WatchGlyph.Kind.FACE,WatchUi.ORANGE,this::showFacePicker)));
-        // Alternating 2/3 rows produce a honeycomb while retaining native accessible touch targets.
-        int i=0,rowIndex=0;
-        while(i<apps.size()){
-            LinearLayout row=new LinearLayout(this);row.setGravity(Gravity.CENTER);body.addView(row);
-            int n=(rowIndex++%2==0)?2:3;
-            for(int j=0;j<n&&i<apps.size();j++){
-                App a=apps.get(i++);tile(row,a.name(),a.kind(),a.color(),a.click(),48);
-            }
-        }
+        HoneycombGridView grid=new HoneycombGridView(this);
+        for(App app:apps)grid.addIcon(app.name(),new WatchGlyph(app.kind(),Color.WHITE),app.color(),app.click());
+        body.addView(grid,new LinearLayout.LayoutParams(-1,dp(210)));
         WatchUi.add(body,WatchUi.action(this,"Todas las apps",WatchUi.CARD,this::showInstalled));
         WatchUi.add(body,WatchUi.action(this,"Volver al reloj",WatchUi.CARD,this::showFace));
     }
@@ -107,13 +127,16 @@ public final class DashboardActivity extends Activity {
     }
     private void showControls(){
         reset("controls");body.addView(WatchUi.heading(this,"Control"));
-        battery=center("—",28,WatchUi.GREEN);WatchUi.add(body,battery);updateBattery();
+        batteryRing=new ProgressRing(this);body.addView(batteryRing,new LinearLayout.LayoutParams(dp(80),dp(80)));updateBattery();
         LinearLayout row=new LinearLayout(this);row.setGravity(Gravity.CENTER);body.addView(row);
         tile(row,"Ajustes Wi-Fi",WatchGlyph.Kind.WIFI,WatchUi.BLUE,()->settings(Settings.ACTION_WIFI_SETTINGS),48);
         tile(row,"Ajustes Bluetooth",WatchGlyph.Kind.LINK,WatchUi.BLUE,()->settings(Settings.ACTION_BLUETOOTH_SETTINGS),48);
         row=new LinearLayout(this);row.setGravity(Gravity.CENTER);body.addView(row);
         tile(row,"Pantalla y brillo",WatchGlyph.Kind.SUN,0xff35353a,()->settings(Settings.ACTION_DISPLAY_SETTINGS),48);
         tile(row,"Notificaciones iPhone",WatchGlyph.Kind.BELL,0xff35353a,()->open(MainActivity.class),48);
+                row=new LinearLayout(this);row.setGravity(Gravity.CENTER);body.addView(row);
+        tile(row,"Sonido y silencio",WatchGlyph.Kind.MUSIC,0xff35353a,()->settings(Settings.ACTION_SOUND_SETTINGS),48);
+        tile(row,"No molestar",WatchGlyph.Kind.BELL,0xff35353a,()->settings("android.settings.ZEN_MODE_SETTINGS"),48);
         WatchUi.add(body,center("Accesos a ajustes del reloj",11,WatchUi.MUTED));
         WatchUi.add(body,WatchUi.action(this,"Volver",WatchUi.CARD,this::showFace));
     }
@@ -132,6 +155,9 @@ public final class DashboardActivity extends Activity {
             if(Math.abs(dy)>dp(65)&&Math.abs(dy)>Math.abs(dx)*1.6f){
                 MotionEvent cancel=MotionEvent.obtain(e);cancel.setAction(MotionEvent.ACTION_CANCEL);super.dispatchTouchEvent(cancel);cancel.recycle();
                 if(dy>0)open(MainActivity.class);else showControls();return true;
+            }
+            if(dx>dp(65)&&dx>Math.abs(dy)*1.6f){
+                MotionEvent cancel=MotionEvent.obtain(e);cancel.setAction(MotionEvent.ACTION_CANCEL);super.dispatchTouchEvent(cancel);cancel.recycle();showDock();return true;
             }
         }
         return super.dispatchTouchEvent(e);
