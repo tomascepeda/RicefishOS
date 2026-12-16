@@ -1,0 +1,29 @@
+name: Stock firmware research
+on:
+  push:
+    paths: ['.github/workflows/stock-research.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download original candidate (runner storage only)
+        run: python3 tools/fetch_stock.py
+      - name: Inspect original firmware and verify catalog certificate
+        run: |
+          mkdir -p research-report
+          python3 -m tools.research_stock firmware/stock.zip > research-report/stock.json
+          python3 -m json.tool research-report/stock.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: stock-research-report-not-firmware
+          path: research-report/stock.json
+          if-no-files-found: error
+          retention-days: 14
+      - name: Remove proprietary binary
+        if: always()
+        run: rm -f firmware/stock.zip
