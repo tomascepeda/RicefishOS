@@ -36,7 +36,7 @@ public final class DashboardActivity extends Activity {
         body.setPadding(dp(16),dp(12),dp(16),dp(18));scroll.addView(body);setContentView(scroll);
         showFace();
     }
-    @Override protected void onResume(){super.onResume();handler.removeCallbacks(batteryTick);handler.post(batteryTick);}
+    @Override protected void onResume(){super.onResume();handler.removeCallbacks(batteryTick);handler.post(batteryTick);if(screen.equals("apps"))showApps();else if(screen.equals("installed"))showInstalled();}
     @Override protected void onPause(){handler.removeCallbacks(batteryTick);super.onPause();}
     private void reset(String page){
         screen=page;battery=null;batteryRing=null;body.animate().cancel();body.removeAllViews();scroll.scrollTo(0,0);
@@ -50,8 +50,8 @@ public final class DashboardActivity extends Activity {
     }
     private void updateBattery(){if(battery!=null||batteryRing!=null){int p=batteryPercent();if(battery!=null)battery.setText(p<0?"—":p+"%");if(batteryRing!=null)batteryRing.setProgress(p,100,"%",WatchUi.GREEN);}}
     private void open(Class<?> type){
-        String label=type==MainActivity.class?"Notificaciones":type==MediaActivity.class?"En reproducción":type==StepSessionActivity.class?"Actividad":type==StepTransferActivity.class?"Compartir":type==PairingActivity.class?"Bluetooth":type==ActivityStatsActivity.class?"Estadísticas":type==HealthHistoryActivity.class?"Historial":type==HeartRateActivity.class?"Frecuencia cardíaca":type==ClockToolsActivity.class?"Reloj":type==FlashlightActivity.class?"Linterna":"Esferas";
-        WatchGlyph.Kind kind=type==MainActivity.class?WatchGlyph.Kind.BELL:type==MediaActivity.class?WatchGlyph.Kind.MUSIC:type==StepSessionActivity.class?WatchGlyph.Kind.STEPS:type==StepTransferActivity.class?WatchGlyph.Kind.SHARE:type==PairingActivity.class?WatchGlyph.Kind.LINK:type==ActivityStatsActivity.class?WatchGlyph.Kind.STEPS:type==HealthHistoryActivity.class?WatchGlyph.Kind.STEPS:type==HeartRateActivity.class?WatchGlyph.Kind.HEART:type==FlashlightActivity.class?WatchGlyph.Kind.SUN:WatchGlyph.Kind.FACE;
+        String label=type==NativeAppsActivity.class?"Apps de Wear OS":type==MainActivity.class?"Notificaciones":type==MediaActivity.class?"En reproducción":type==StepSessionActivity.class?"Actividad":type==StepTransferActivity.class?"Compartir":type==PairingActivity.class?"Bluetooth":type==ActivityStatsActivity.class?"Estadísticas":type==HealthHistoryActivity.class?"Historial":type==HeartRateActivity.class?"Frecuencia cardíaca":type==ClockToolsActivity.class?"Reloj":type==FlashlightActivity.class?"Linterna":"Esferas";
+        WatchGlyph.Kind kind=type==NativeAppsActivity.class?WatchGlyph.Kind.APPS:type==MainActivity.class?WatchGlyph.Kind.BELL:type==MediaActivity.class?WatchGlyph.Kind.MUSIC:type==StepSessionActivity.class?WatchGlyph.Kind.STEPS:type==StepTransferActivity.class?WatchGlyph.Kind.SHARE:type==PairingActivity.class?WatchGlyph.Kind.LINK:type==ActivityStatsActivity.class?WatchGlyph.Kind.STEPS:type==HealthHistoryActivity.class?WatchGlyph.Kind.STEPS:type==HeartRateActivity.class?WatchGlyph.Kind.HEART:type==FlashlightActivity.class?WatchGlyph.Kind.SUN:WatchGlyph.Kind.FACE;
         remember(label,kind,()->open(type));startActivity(new Intent(this,type));
     }
     private void remember(String label,WatchGlyph.Kind glyph,Runnable action){
@@ -104,6 +104,7 @@ public final class DashboardActivity extends Activity {
     }
     private List<App> catalog(){
         ArrayList<App> apps=new ArrayList<>(Arrays.asList(
+            internal("nativeapps","Google Play y apps",WatchGlyph.Kind.APPS,WatchUi.BLUE,()->open(NativeAppsActivity.class)),
             internal("phone","iPhone",WatchGlyph.Kind.PHONE,WatchUi.GREEN,()->open(MainActivity.class)),
             internal("music","Música",WatchGlyph.Kind.MUSIC,WatchUi.RED,()->open(MediaActivity.class)),
             internal("activity","Actividad",WatchGlyph.Kind.STEPS,0xff249d4b,()->open(StepSessionActivity.class)),
@@ -134,6 +135,7 @@ public final class DashboardActivity extends Activity {
     private List<String> ids(List<App> apps){ArrayList<String> result=new ArrayList<>();for(App a:apps)result.add(a.id());return result;}
     private void showApps(){
         reset("apps");body.addView(WatchUi.heading(this,"Apps"));
+        WatchUi.add(body,WatchUi.action(this,"Google Play · Maps · Spotify",WatchUi.CARD,()->open(NativeAppsActivity.class)));
         List<App> apps=catalog();
         if(appPrefs.listMode()){
             for(App a:apps)addAppRow(a);
@@ -174,6 +176,7 @@ public final class DashboardActivity extends Activity {
     private void launchInstalled(ResolveInfo info){
         try{
             startActivity(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).setClassName(info.activityInfo.packageName,info.activityInfo.name));
+            remember(info.loadLabel(getPackageManager()).toString(),WatchGlyph.Kind.APPS,()->launchInstalled(info));
         }catch(ActivityNotFoundException|SecurityException ex){Toast.makeText(this,"App no disponible",Toast.LENGTH_SHORT).show();}
     }
     private void settingRow(String name,String subtitle,WatchGlyph.Kind glyph,Runnable action){
@@ -220,8 +223,7 @@ public final class DashboardActivity extends Activity {
         for(ResolveInfo info:list){
             if(info.activityInfo.packageName.equals(getPackageName()))continue;
             Button b=WatchUi.action(this,info.loadLabel(getPackageManager()).toString(),WatchUi.CARD,()->{
-                try{startActivity(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).setClassName(info.activityInfo.packageName,info.activityInfo.name));}
-                catch(ActivityNotFoundException|SecurityException ex){Toast.makeText(this,"App no disponible",Toast.LENGTH_SHORT).show();}
+                launchInstalled(info);
             });
             Drawable icon=info.loadIcon(getPackageManager());icon.setBounds(0,0,dp(24),dp(24));b.setCompoundDrawables(icon,null,null,null);b.setCompoundDrawablePadding(dp(6));WatchUi.add(body,b);
         }

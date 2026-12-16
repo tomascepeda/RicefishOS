@@ -1,7 +1,8 @@
-# RicefishOS — 0.19.0-dev
+# RicefishOS — 0.20.0-dev
 Experimental stock-based firmware project for TicWatch E3 (ricefish). **Not a flashable ROM.** No proprietary firmware distributed.
 
-## New in 0.19
+## New in 0.20
+- Native access panel for Google Play, Google Maps and Spotify, official store listings, scoped package visibility, enabled/launchable status, refreshed app catalog and read-only ADB compatibility report. The supported starting point is the stock Wear OS firmware with RicefishOS installed as an ordinary app. Google certification, app availability and runtime functionality must be checked on the real E3; no spoofing, APK repackaging or Google service replacement. See [Play compatibility](docs/play-compatibility.md).
 - Three customizable daily rings for saved steps, active minutes and workouts, optional adult-reference MET net energy estimate for walking/running, history and period totals, and iPhone review. No stand tracking, all-day monitoring or estimated energy writes to HealthKit.
 - User-started optional workout pulse monitoring with bounded sample summaries, optional maximum entered by the user for intensity zones, pause/resume excluding paused steps and time, GPS segments stopped during pause, active duration in statistics/HealthKit and pulse summary review on iPhone. No synthetic heart samples or all-day monitoring.
 - Optional GPS for walking/running workouts using foreground location permission, filtered distance, recent segment speed, average speed and average pace, and saved distance in history/HealthKit. Only one coordinate retained in memory; no route files or network upload. GPS gaps, slow movement filtering and sensor/battery behavior require hardware validation.
