@@ -24,6 +24,8 @@ gradle :watch:assembleDebug
 Test the APK on stock first; see [hardware validation](docs/hardware.md). Requires an already bonded iPhone exposing ANCS. No confirmed direct pairing, Apple Watch pairing, replies, Apple Pay or automatic HealthKit sync yet. Private previews only while the bridge screen is open.
 
 ## Firmware
+The original OTA source is registered in [firmware-sources](firmware-sources/README.md). Download locally with `python3 tools/fetch_stock.py`; the proprietary ZIP is not committed. Verify its signature and provenance independently before use.
+
 ```sh
 python3 tools/firmware.py firmware/stock.zip
 ```
