@@ -37,9 +37,10 @@ public final class ActivityStatsActivity extends Activity {
         long steps=0,seconds=0,sum=0;int workouts=0,readings=0;
         for(var d:days){steps+=d.steps();seconds+=d.seconds();workouts+=d.workouts();readings+=d.readings();sum+=d.bpmSum();}
         if(period==1){
-            ActivityGoals goals=new ActivityGoals(this);ActivityRingsView rings=new ActivityRingsView(this,steps,seconds,workouts,goals);
+            JSONObject daily=new DailyHealthStore(this).day(today.toString());boolean observed=daily.optBoolean("stepObserved");long ringSteps=observed?daily.optLong("steps"):steps;
+            ActivityGoals goals=new ActivityGoals(this);ActivityRingsView rings=new ActivityRingsView(this,ringSteps,seconds,workouts,goals);
             LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(WatchUi.dp(this,130),WatchUi.dp(this,130));rp.gravity=Gravity.CENTER;body.addView(rings,rp);
-            WatchUi.add(body,WatchUi.text(this,"Pasos "+steps+"/"+goals.steps()+" · min "+seconds/60+"/"+goals.minutes()+" · sesiones "+workouts+"/"+goals.workouts(),12,WatchUi.INK));
+            WatchUi.add(body,WatchUi.text(this,(observed?"Pasos diarios parciales ":"Pasos de sesiones ")+ringSteps+"/"+goals.steps()+" · min "+seconds/60+"/"+goals.minutes()+" · sesiones "+workouts+"/"+goals.workouts(),12,WatchUi.INK));
             WatchUi.add(body,WatchUi.action(this,"Editar metas",WatchUi.CARD,this::editGoals));
         }
         metric(String.format(Locale.getDefault(),"%,d",steps),"Pasos registrados",WatchUi.GREEN);
@@ -48,7 +49,8 @@ public final class ActivityStatsActivity extends Activity {
         metric(String.valueOf(workouts),"Entrenamientos",WatchUi.BLUE);
         metric(estimatedRecords==0?"—":estimatedKcal+" kcal","Energía activa estimada · "+estimatedRecords+" sesiones",WatchUi.ORANGE);
         metric(readings==0?"—":Math.round(sum/(double)readings)+" lpm","Promedio de "+readings+" lecturas guardadas",WatchUi.RED);
-        WatchUi.add(body,WatchUi.text(this,"Solo sesiones guardadas en RicefishOS; no representa actividad de todo el día. El registro se asigna al día en que finalizó.",11,WatchUi.MUTED));
+        WatchUi.add(body,WatchUi.text(this,"Los totales inferiores corresponden a sesiones guardadas; el anillo de pasos de hoy usa el seguimiento diario si hay datos, sin sumar sesiones y duplicar pasos.",11,WatchUi.MUTED));
+        WatchUi.add(body,WatchUi.action(this,"Salud diaria",WatchUi.BLUE,()->startActivity(new android.content.Intent(this,DailyHealthActivity.class))));
         WatchUi.add(body,WatchUi.action(this,"Historial",WatchUi.CARD,()->startActivity(new android.content.Intent(this,HealthHistoryActivity.class))));
     }
     private void editGoals(){
