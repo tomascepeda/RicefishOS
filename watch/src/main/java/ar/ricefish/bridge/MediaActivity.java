@@ -14,11 +14,12 @@ public final class MediaActivity extends Activity {
     private BluetoothAdapter adapter;private BluetoothHidDevice hid;private BluetoothDevice recipient;
     private boolean visible,registered,connected,busy;
     private final Handler main=new Handler(Looper.getMainLooper());
-    private TextView status;private LinearLayout devices,controls;
+    private TextView status,detail;
+    private final Runnable metadataTick=new Runnable(){public void run(){refreshMetadata();main.postDelayed(this,1000);}};private LinearLayout devices,controls;
     private final List<Button> keys=new ArrayList<>();
     private final Runnable timeout=()->{stop();status.setText("El iPhone no confirmó el perfil HID.");};
     @Override public void onCreate(Bundle b){
-        super.onCreate(b);
+        super.onCreate(b);getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE);
         ScrollView scroll=new ScrollView(this);LinearLayout body=new LinearLayout(this);body.setOrientation(1);body.setPadding(WatchUi.dp(this,14),WatchUi.dp(this,8),WatchUi.dp(this,14),WatchUi.dp(this,14));scroll.addView(body);setContentView(scroll);
         body.addView(WatchUi.heading(this,"En reproducción"));
         status=WatchUi.text(this,"Elegí el iPhone",13,WatchUi.MUTED);WatchUi.add(body,status);
@@ -26,7 +27,7 @@ public final class MediaActivity extends Activity {
         controls=new LinearLayout(this);controls.setOrientation(1);body.addView(controls);
         ImageView artwork=new ImageView(this);artwork.setImageDrawable(new WatchGlyph(WatchGlyph.Kind.MUSIC,WatchUi.INK));artwork.setBackground(WatchUi.shape(this,0xff29292d,20));artwork.setPadding(WatchUi.dp(this,16),WatchUi.dp(this,16),WatchUi.dp(this,16),WatchUi.dp(this,16));
         LinearLayout.LayoutParams cover=new LinearLayout.LayoutParams(WatchUi.dp(this,76),WatchUi.dp(this,76));cover.gravity=android.view.Gravity.CENTER;controls.addView(artwork,cover);artwork.setContentDescription("Control multimedia");
-        TextView detail=WatchUi.text(this,"Control remoto · sin datos de pista",12,WatchUi.MUTED);detail.setGravity(android.view.Gravity.CENTER);WatchUi.add(controls,detail);
+        detail=WatchUi.text(this,"Control remoto · sin datos de pista",12,WatchUi.MUTED);detail.setGravity(android.view.Gravity.CENTER);WatchUi.add(controls,detail);
         LinearLayout transport=new LinearLayout(this);transport.setGravity(android.view.Gravity.CENTER);controls.addView(transport);
         mediaKey(transport,"Anterior","⏮",MediaReport.Button.PREVIOUS,42);
         mediaKey(transport,"Reproducir / pausar","▶Ⅱ",MediaReport.Button.PLAY_PAUSE,48);
@@ -34,8 +35,16 @@ public final class MediaActivity extends Activity {
         LinearLayout volume=new LinearLayout(this);volume.setGravity(android.view.Gravity.CENTER);controls.addView(volume);
         mediaKey(volume,"Bajar volumen","−",MediaReport.Button.VOLUME_DOWN,44);
         mediaKey(volume,"Subir volumen","+",MediaReport.Button.VOLUME_UP,44);
+        WatchUi.add(body,WatchUi.action(this,"Recibir música",WatchUi.CARD,()->startActivity(new android.content.Intent(this,MediaReceiveActivity.class))));
+        WatchUi.add(body,WatchUi.action(this,"Borrar pista",WatchUi.CARD,()->{MediaSnapshot.clear();refreshMetadata();}));
         WatchUi.add(body,WatchUi.action(this,"Desconectar",0xff572020,()->{stop();status.setText("Desconectado");}));
     }
+    private void refreshMetadata(){
+        MediaSnapshot.Track track=MediaSnapshot.current();
+        detail.setText(track==null?"Control remoto · sin datos de pista":track.title()+"\n"+track.artist()+"\nÚltima pista compartida");
+    }
+    @Override protected void onResume(){super.onResume();main.removeCallbacks(metadataTick);main.post(metadataTick);}
+    @Override protected void onPause(){main.removeCallbacks(metadataTick);super.onPause();}
     private void mediaKey(LinearLayout row,String label,String symbol,MediaReport.Button key,int size){
         Button b=WatchUi.action(this,symbol,WatchUi.CARD,()->send(key));b.setTextSize(19);b.setContentDescription(label);b.setMinimumWidth(0);b.setMinWidth(0);b.setMinimumHeight(0);b.setPadding(0,0,0,0);
         b.setBackground(WatchUi.ripple(this,key==MediaReport.Button.PLAY_PAUSE?0xff45454b:WatchUi.CARD,size/2f));
