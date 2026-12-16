@@ -138,8 +138,27 @@ public final class DashboardActivity extends Activity {
         settingRow("Wi-Fi","Ajustes del reloj",WatchGlyph.Kind.WIFI,()->settings(Settings.ACTION_WIFI_SETTINGS));
         settingRow("Pantalla","Brillo",WatchGlyph.Kind.SUN,()->settings(Settings.ACTION_DISPLAY_SETTINGS));
         settingRow("Notificaciones","iPhone y privacidad",WatchGlyph.Kind.BELL,()->open(MainActivity.class));
+        settingRow("Pantalla de inicio","Launcher opcional",WatchGlyph.Kind.APPS,this::showHomeChoice);
         settingRow("General","Ajustes de Wear OS",WatchGlyph.Kind.SETTINGS,()->settings(Settings.ACTION_SETTINGS));
         WatchUi.add(body,WatchUi.action(this,"Volver",WatchUi.CARD,this::showApps));
+    }
+    private void showHomeChoice(){
+        reset("homeChoice");body.addView(WatchUi.heading(this,"Inicio"));
+        android.content.pm.PackageManager pm=getPackageManager();
+        ComponentName alias=new ComponentName(this,getPackageName()+".OptionalHome");
+        boolean enabled=pm.getComponentEnabledSetting(alias)==android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_ENABLED;
+        WatchUi.add(body,center(enabled?"Ricefish Home habilitado como opción":"Inicio original sin cambios",13,WatchUi.MUTED));
+        WatchUi.add(body,WatchUi.action(this,"Habilitar opción de inicio",WatchUi.CARD,()->{
+            pm.setComponentEnabledSetting(alias,android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_ENABLED,android.content.pm.PackageManager.DONT_KILL_APP);
+            settings(Settings.ACTION_HOME_SETTINGS);showHomeChoice();
+        }));
+        WatchUi.add(body,WatchUi.action(this,"Elegir inicio del sistema",WatchUi.CARD,()->settings(Settings.ACTION_HOME_SETTINGS)));
+        WatchUi.add(body,WatchUi.action(this,"Quitar opción Ricefish",0xff572020,()->{
+            pm.setComponentEnabledSetting(alias,android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DISABLED,android.content.pm.PackageManager.DONT_KILL_APP);
+            showHomeChoice();
+        }));
+        WatchUi.add(body,center("Wear OS puede no admitir un launcher alternativo.",11,WatchUi.MUTED));
+        WatchUi.add(body,WatchUi.action(this,"Volver",WatchUi.CARD,this::showSettings));
     }
     private void showInstalled(){
         reset("installed");body.addView(WatchUi.heading(this,"Aplicaciones"));
@@ -193,5 +212,5 @@ public final class DashboardActivity extends Activity {
         }
         return super.dispatchTouchEvent(e);
     }
-    @Override public void onBackPressed(){if(screen.equals("installed"))showApps();else if(screen.equals("settings"))showApps();else if(!screen.equals("face"))showFace();else super.onBackPressed();}
+    @Override public void onBackPressed(){if(screen.equals("installed"))showApps();else if(screen.equals("homeChoice"))showSettings();else if(screen.equals("settings"))showApps();else if(!screen.equals("face"))showFace();else super.onBackPressed();}
 }

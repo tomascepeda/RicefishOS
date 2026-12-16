@@ -1,7 +1,11 @@
-plugins { id 'com.android.application' }
+plugins { id 'com.android.application'; id 'org.jetbrains.kotlin.android' version '2.0.21' }
 android {
     namespace 'ar.ricefish.bridge'
     compileSdk 35
-    defaultConfig { applicationId 'ar.ricefish.bridge'; minSdk 26; targetSdk 32; versionCode 10; versionName '0.10.0-dev' }
+    defaultConfig { applicationId 'ar.ricefish.bridge'; minSdk 26; targetSdk 32; versionCode 11; versionName '0.11.0-dev' }
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
 }
+
+dependencies { implementation 'androidx.wear.watchface:watchface:1.2.1' }
+
+kotlin { jvmToolchain(17) }

@@ -7,6 +7,7 @@ import UniformTypeIdentifiers
 }
 struct ContentView: View {
     @StateObject private var transfer=StepTransfer()
+    @StateObject private var music=MusicShare()
     @State private var session: StepSession?
     @State private var importing=false
     @State private var saving=false
@@ -37,6 +38,13 @@ struct ContentView: View {
                     }
                     Text(status).font(.footnote)
                 }
+                Section("Música") {
+                    Text("Comparte la pista actual de Apple Music con el reloj. No incluye Spotify ni otras apps.").font(.caption)
+                    Button("Compartir música") { music.prepare() }.disabled(saving)
+                    ForEach(music.watches) { watch in Button(watch.name) { music.send(watch) } }
+                    Text(music.status).font(.footnote)
+                    Button("Cancelar música") { music.stop() }
+                }
                 Section("Privacidad") {
                     Text("Transferencia local por Bluetooth o archivo; no hay servidor ni sincronización en segundo plano. No importes una sesión que ya registraste con otra app.")
                 }
@@ -49,8 +57,9 @@ struct ContentView: View {
                 if shouldSave { Task { await save(value) } }
             }
         }.onChange(of:scenePhase) { phase in
+            if phase == .background { music.stop() }
             if phase != .active { autoSaveRequested=false;autoSaveNext=false;transfer.stop() }
-        }.onDisappear { autoSaveRequested=false;transfer.stop() }.fileImporter(isPresented:$importing,allowedContentTypes:[.json]) { result in
+        }.onDisappear { autoSaveRequested=false;transfer.stop();music.stop() }.fileImporter(isPresented:$importing,allowedContentTypes:[.json]) { result in
             session=nil
             do {
                 let url=try result.get()

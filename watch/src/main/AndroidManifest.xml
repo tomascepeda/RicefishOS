@@ -9,13 +9,21 @@
     <uses-permission android:name="android.permission.ACTIVITY_RECOGNITION"/>
     <queries><intent><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent></queries>
     <application android:label="RicefishOS" android:theme="@style/RicefishTheme" android:allowBackup="false">
+        <service android:name=".RicefishFaceService" android:label="@string/ricefish_face_name" android:permission="android.permission.BIND_WALLPAPER" android:exported="true">
+            <meta-data android:name="android.service.wallpaper" android:resource="@xml/ricefish_face"/>
+            <meta-data android:name="com.google.android.wearable.watchface.preview" android:resource="@drawable/ricefish_face_preview"/>
+            <meta-data android:name="com.google.android.wearable.watchface.preview_circular" android:resource="@drawable/ricefish_face_preview"/>
+            <intent-filter><action android:name="android.service.wallpaper.WallpaperService"/><category android:name="com.google.android.wearable.watchface.category.WATCH_FACE"/></intent-filter>
+        </service>
         <service android:name=".BridgeService" android:exported="false" android:foregroundServiceType="connectedDevice"/>
         <activity android:name=".FacePreviewActivity" android:exported="false"/>
         <activity android:name=".PairingActivity" android:exported="false"/>
+        <activity android:name=".MediaReceiveActivity" android:exported="false"/>
         <activity android:name=".MediaActivity" android:exported="false"/>
         <activity android:name=".StepTransferActivity" android:exported="false"/>
         <activity android:name=".StepSessionActivity" android:exported="false"/>
         <activity android:name=".MainActivity" android:exported="false"/>
         <activity android:name=".DashboardActivity" android:exported="true"><intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter></activity>
+        <activity-alias android:name=".OptionalHome" android:targetActivity=".DashboardActivity" android:enabled="false" android:exported="true" android:label="Ricefish Home"><intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.HOME"/><category android:name="android.intent.category.DEFAULT"/></intent-filter></activity-alias>
     </application>
 </manifest>
