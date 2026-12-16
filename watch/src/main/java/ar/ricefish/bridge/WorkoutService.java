@@ -24,7 +24,7 @@ public final class WorkoutService extends Service implements SensorEventListener
     private SensorManager sensors;
     private WorkoutCounter counter;
     private String sessionId,kind,message="Iniciá una sesión de hasta una hora.";
-    private boolean running,registered,gpsRequested,gpsRegistered;
+    private boolean running,registered,gpsRequested,gpsRegistered,gpsProviderEnabled;
     private LocationManager locations;
     private GpsTrack gps;
     private long gpsStart;
@@ -56,7 +56,7 @@ public final class WorkoutService extends Service implements SensorEventListener
         kind=selected==null?"":selected;
         if(!kind.equals("walking")&&!kind.equals("running")&&!kind.equals("other"))kind="";
         gpsRequested=useGps&&(kind.equals("walking")||kind.equals("running"));
-        gpsRegistered=false;gps=null;gpsStatus=gpsRequested?"Buscando GPS…":"GPS desactivado";
+        gpsRegistered=false;gpsProviderEnabled=false;gps=null;gpsStatus=gpsRequested?"Buscando GPS…":"GPS desactivado";
         sessionId=UUID.randomUUID().toString();
         counter=new WorkoutCounter(SystemClock.elapsedRealtime());running=true;
         message="Esperando lectura inicial del sensor…";
@@ -80,18 +80,18 @@ public final class WorkoutService extends Service implements SensorEventListener
             if(locations==null||!locations.isProviderEnabled(LocationManager.GPS_PROVIDER)){gpsStatus="GPS no disponible o apagado";return;}
             gps=new GpsTrack();gpsStart=SystemClock.elapsedRealtime();
             locations.requestLocationUpdates(LocationManager.GPS_PROVIDER,5000L,3f,this,Looper.getMainLooper());
-            gpsRegistered=true;
+            gpsRegistered=true;gpsProviderEnabled=true;
         }catch(RuntimeException ex){gps=null;gpsStatus="No se pudo iniciar GPS";}
     }
     @Override public void onLocationChanged(Location l){
-        if(!running||!gpsRegistered||gps==null)return;
+        if(!running||!gpsRegistered||!gpsProviderEnabled||gps==null)return;
         long now=SystemClock.elapsedRealtime(),stamp=l.getElapsedRealtimeNanos()/1000000L;
         if(counter.expired(now)){finishSession(true,"Límite de una hora");return;}
-        if(stamp<gpsStart||counter.steps()<0||!l.hasAccuracy())return;
+        if(stamp<gpsStart||counter.steps()<0||stamp<now-counter.elapsed(now)||!l.hasAccuracy())return;
         gps.accept(new GpsTrack.Fix(l.getLatitude(),l.getLongitude(),l.getAccuracy(),stamp),now);
     }
-    @Override public void onProviderEnabled(String provider){if(gps!=null)gps.breakSegment();}
-    @Override public void onProviderDisabled(String provider){if(gps!=null)gps.breakSegment();gpsStatus="GPS apagado";}
+    @Override public void onProviderEnabled(String provider){gpsProviderEnabled=true;if(gps!=null)gps.breakSegment();}
+    @Override public void onProviderDisabled(String provider){gpsProviderEnabled=false;if(gps!=null)gps.breakSegment();gpsStatus="GPS apagado";}
     @Override public void onStatusChanged(String provider,int status,Bundle extras){}
     private void stopGps(){
         if(gpsRegistered&&locations!=null)try{locations.removeUpdates(this);}catch(RuntimeException ignored){}
@@ -102,6 +102,7 @@ public final class WorkoutService extends Service implements SensorEventListener
     double distance(){return gps!=null&&gps.hasDistance()?gps.meters():Double.NaN;}
     double speed(){return gps==null?Double.NaN:gps.speed(SystemClock.elapsedRealtime());}
     String gpsStatus(){
+        if(gpsRegistered&&!gpsProviderEnabled)return "GPS apagado";
         if(gpsRegistered&&gps!=null&&gps.hasRecentFix(SystemClock.elapsedRealtime()))return "GPS con señal";
         if(gpsRegistered)return "Esperando señal GPS";
         return gpsStatus;
@@ -147,7 +148,10 @@ public final class WorkoutService extends Service implements SensorEventListener
                 try{
                     JSONObject row=new JSONObject().put("id",sessionId).put("steps",counter.steps()).put("start",counter.startEpoch()).put("end",counter.startEpoch()+counter.elapsed(now)/1000);
                     if(!kind.isEmpty())row.put("workout",kind);
-                    if(gps!=null&&gps.hasDistance())row.put("distanceMeters",Math.round(gps.meters()));
+                    if(gps!=null&&gps.hasDistance()){
+                        long distance=Math.round(gps.meters()),duration=counter.elapsed(now)/1000;
+                        if(distance>0&&distance<=43200&&distance<=duration*12+1)row.put("distanceMeters",distance);
+                    }
                     new HealthHistory(this).save(row);historySaved=true;
                     out=latest.startWrite();out.write(row.toString().getBytes(StandardCharsets.UTF_8));latest.finishWrite(out);out=null;
                     message=reason+" · guardado en Historial";
