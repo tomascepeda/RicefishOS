@@ -5,7 +5,7 @@ import android.graphics.drawable.Drawable;
 
 /** Original vector symbols, no proprietary fonts or image assets. */
 final class WatchGlyph extends Drawable {
-    enum Kind { PHONE, MUSIC, STEPS, SHARE, APPS, LINK, FACE, SETTINGS, BELL, BATTERY, WIFI, SUN, BACK }
+    enum Kind { PHONE, MUSIC, STEPS, SHARE, APPS, LINK, FACE, SETTINGS, BELL, BATTERY, WIFI, SUN, BACK, HEART }
     private final Kind kind;private final int color;
     private final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);
     WatchGlyph(Kind kind,int color){this.kind=kind;this.color=color;}
@@ -26,6 +26,7 @@ final class WatchGlyph extends Drawable {
             case BATTERY -> {c.drawRoundRect(5,15,40,33,3,3,p);line(c,44,20,44,28);p.setStyle(Paint.Style.FILL);c.drawRoundRect(9,19,30,29,1,1,p);}
             case WIFI -> {c.drawArc(3,7,45,43,225,90,false,p);c.drawArc(10,15,38,43,225,90,false,p);c.drawArc(17,23,31,43,225,90,false,p);p.setStyle(Paint.Style.FILL);c.drawCircle(24,36,2.5f,p);}
             case SUN -> {c.drawCircle(24,24,9,p);for(int i=0;i<8;i++){double a=i*Math.PI/4;line(c,24+(float)Math.cos(a)*14,24+(float)Math.sin(a)*14,24+(float)Math.cos(a)*20,24+(float)Math.sin(a)*20);}}
+            case HEART -> {Path heart=new Path();heart.moveTo(24,39);heart.cubicTo(10,28,5,22,8,14);heart.cubicTo(11,5,21,7,24,14);heart.cubicTo(27,7,37,5,40,14);heart.cubicTo(43,22,38,28,24,39);heart.close();p.setStyle(Paint.Style.FILL);c.drawPath(heart,p);}
             case BACK -> {line(c,29,10,15,24);line(c,15,24,29,38);}
         }
         c.restore();
