@@ -1,7 +1,8 @@
-# RicefishOS — 0.27.0-dev
+# RicefishOS — 0.28.0-dev
 Experimental stock-based firmware project for TicWatch E3 (ricefish). **Not a flashable ROM.** No proprietary firmware distributed.
 
-## New in 0.27
+## New in 0.28
+- Foreground Apple Media Service client on a selected bonded iPhone: player, title, artist, album, duration, playback state, estimated progress and volume; controls gated by advertised supported commands. Bounded recovery for truncated attributes and reconnect; legacy HID/manual metadata remain available. No artwork, audio stream or guaranteed app support. See [AMS](docs/apple-media-service.md).
 - Advertised ANCS notification actions across categories, native HFP capability diagnostics, and user-approved batch HealthKit import of up to ten recent records with encrypted UUID receipts after saving. No arbitrary replies, call audio implementation, or background health synchronization. See [iPhone integration](docs/iphone-integration.md).
 - User-started ANCS background link with bounded retry backoff, Bluetooth state recovery and bond revocation handling, optional remembered bonded peer and manual resume after process loss. Foreground incoming-call actions use labels actually advertised by iOS, explicit confirmation, and session-scoped UID checks. No call audio, arbitrary text reply, boot startup or guaranteed iOS action availability. See [ANCS calls and reconnect](docs/ancs-calls.md).
 - Dedicated foreground iPhone tool session over a selected bonded encrypted BLE peer: user-enabled sound, in-app remote camera capture with explicit photo saving, individual selected phone contacts and calendar event snapshots. Bounded local records, command deadlines, and no cloud or Apple Find My access. See [iPhone tools](docs/iphone-tools.md).
