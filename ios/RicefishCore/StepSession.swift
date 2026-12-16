@@ -12,9 +12,11 @@ public struct StepSession: Codable, Equatable {
     public let heartAverage: Int?
     public let heartMin: Int?
     public let heartMax: Int?
+    public let estimatedActiveKcal: Int?
+    public let energyMethod: String?
     public var duration: Int64 { activeSeconds ?? (end-start) }
-    public init(id: UUID, steps: Int, start: Int64, end: Int64, workout: String? = nil, distanceMeters: Int? = nil, activeSeconds: Int64? = nil, heartSamples: Int? = nil, heartAverage: Int? = nil, heartMin: Int? = nil, heartMax: Int? = nil) {
-        self.id=id; self.steps=steps; self.start=start; self.end=end; self.workout=workout; self.distanceMeters=distanceMeters; self.activeSeconds=activeSeconds; self.heartSamples=heartSamples; self.heartAverage=heartAverage; self.heartMin=heartMin; self.heartMax=heartMax
+    public init(id: UUID, steps: Int, start: Int64, end: Int64, workout: String? = nil, distanceMeters: Int? = nil, activeSeconds: Int64? = nil, heartSamples: Int? = nil, heartAverage: Int? = nil, heartMin: Int? = nil, heartMax: Int? = nil, estimatedActiveKcal: Int? = nil, energyMethod: String? = nil) {
+        self.id=id; self.steps=steps; self.start=start; self.end=end; self.workout=workout; self.distanceMeters=distanceMeters; self.activeSeconds=activeSeconds; self.heartSamples=heartSamples; self.heartAverage=heartAverage; self.heartMin=heartMin; self.heartMax=heartMax; self.estimatedActiveKcal=estimatedActiveKcal; self.energyMethod=energyMethod
     }
     public func validate(now: Int64 = Int64(Date().timeIntervalSince1970)) throws {
         guard start >= 0, end > start, end <= now + 60,
@@ -22,6 +24,10 @@ public struct StepSession: Codable, Equatable {
               (workout.map({ ["walking","running","other"].contains($0) }) ?? true),
               (distanceMeters.map({ $0 > 0 && $0 <= 43200 && Double($0) <= Double(duration)*12+1 && (workout == "walking" || workout == "running") }) ?? true) else {
             throw ValidationError.invalidSession
+        }
+        if estimatedActiveKcal != nil || energyMethod != nil {
+            guard let kcal=estimatedActiveKcal, (0...2000).contains(kcal), energyMethod == "met2024-reference-v1",
+                  workout == "walking" || workout == "running" else {throw ValidationError.invalidSession}
         }
         if heartSamples != nil || heartAverage != nil || heartMin != nil || heartMax != nil {
             guard let n=heartSamples, let avg=heartAverage, let lo=heartMin, let hi=heartMax,
