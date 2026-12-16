@@ -1,0 +1,77 @@
+name: Real stock image lab
+on:
+  push:
+    paths: ['.github/workflows/stock-image-lab.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  lab:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Prepare tools
+        run: |
+          python3 -m pip install -r requirements-firmware.txt
+          command -v debugfs
+          command -v e2fsck
+      - name: Download previously observed original bytes
+        run: python3 tools/fetch_stock.py --expected-sha256 4c7cd55592b2e90523f3b6fee37e709e579db27b374ab3c5dc30dc5f70eb0156
+      - name: Verify against catalog certificate (research trust only)
+        run: |
+          mkdir -p reports
+          python3 tools/verify_ota_signature.py firmware/stock.zip --trusted-cert-sha256 fb071680698dc784f0382d557eae5bca169ba6d895a848e59e33d0f50e7e6d1d > reports/catalog-signature.json
+      - name: Reconstruct actual partitions for offline analysis
+        run: |
+          python3 -m tools.reconstruct_lab firmware/stock.zip --fingerprint 'Mobvoi/ricefish/ricefish:11/RMKB.240228.004/239:user/release-keys' --output firmware/lab-images
+          cp firmware/lab-images/manifest.json reports/extraction.json
+          cat reports/extraction.json
+          for image in firmware/lab-images/*.img; do
+            echo "$(basename "$image")"
+            file -b "$image"
+          done
+      - name: Install Android SDK components
+        shell: bash
+        run: |
+          sdk="$ANDROID_HOME"
+          test -n "$sdk"
+          if [[ ! -f "$sdk/platforms/android-35/android.jar" || ! -d "$sdk/build-tools/35.0.0" ]]; then
+            manager=$(find "$sdk/cmdline-tools" -type f -name sdkmanager | sort -V | tail -1)
+            test -n "$manager"
+            "$manager" --sdk_root="$sdk" 'platforms;android-35' 'build-tools;35.0.0'
+          fi
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - run: gradle --no-daemon :watch:assembleDebug
+      - name: Modify a local copy of system for filesystem testing only
+        shell: bash
+        run: |
+          system=firmware/lab-images/system.lab.img
+          parent=""
+          for dir in /system/app /app; do
+            if debugfs -R "stat $dir" "$system" 2>&1 | grep -q 'Type: directory'; then
+              if [[ -n "$parent" ]]; then echo "Ambiguous layout"; exit 1; fi
+              parent="$dir"
+            fi
+          done
+          test -n "$parent"
+          python3 -m tools.patch_ext4_lab --system "$system" --apk watch/build/outputs/apk/debug/watch-debug.apk --parent "$parent" --output firmware/system-modified.lab.img --apksigner "$ANDROID_HOME/build-tools/35.0.0/apksigner" --aapt "$ANDROID_HOME/build-tools/35.0.0/aapt" > reports/modified.json
+          cat reports/modified.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: lab-reports-only-not-flashable
+          path: reports/*.json
+          if-no-files-found: ignore
+          retention-days: 14
+      - name: Remove all proprietary images
+        if: always()
+        run: rm -rf firmware/stock.zip firmware/lab-images firmware/system-modified.lab.img
