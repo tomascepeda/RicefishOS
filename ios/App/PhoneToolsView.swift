@@ -15,7 +15,11 @@ struct PhoneToolsView:View {
     @State private var calendarGeneration=0
     private let calendar=EKEventStore()
     struct CalendarItem:Identifiable {
-        let id=UUID(),name:String,start:Date,end:Date,allDay:Bool
+        let id=UUID()
+        let name:String
+        let start:Date
+        let end:Date
+        let allDay:Bool
     }
     var body:some View{
         NavigationStack{
@@ -68,7 +72,7 @@ struct PhoneToolsView:View {
                 }
             }.navigationTitle("Herramientas iPhone").toolbar{ToolbarItem(placement:.cancellationAction){Button("Cerrar"){cleanup();dismiss()}}}
         }.sheet(isPresented:$picking){
-            ContactPhonePicker{ name,phone in contactName=name;contactPhone=phone;picking=false }
+            ContactPhonePicker(selected:{ name,phone in contactName=name;contactPhone=phone;picking=false },cancel:{picking=false})
         }.onAppear{link.capture={ [weak camera] in camera?.capture() ?? false }}
         .onChange(of:link.connected){connected in if !connected{camera.stop()}}
         .onChange(of:phase){value in if value == .background{cleanup()}}
@@ -93,7 +97,8 @@ struct PhoneToolsView:View {
 }
 struct ContactPhonePicker:UIViewControllerRepresentable {
     let selected:(String,String)->Void
-    func makeCoordinator()->Coordinator{Coordinator(selected)}
+    let cancel:()->Void
+    func makeCoordinator()->Coordinator{Coordinator(selected,cancel)}
     func makeUIViewController(context:Context)->CNContactPickerViewController{
         let picker=CNContactPickerViewController();picker.delegate=context.coordinator
         picker.displayedPropertyKeys=[CNContactPhoneNumbersKey]
@@ -104,7 +109,9 @@ struct ContactPhonePicker:UIViewControllerRepresentable {
     func updateUIViewController(_ uiViewController:CNContactPickerViewController,context:Context){}
     final class Coordinator:NSObject,CNContactPickerDelegate{
         let selected:(String,String)->Void
-        init(_ selected:@escaping(String,String)->Void){self.selected=selected}
+        let cancel:()->Void
+        init(_ selected:@escaping(String,String)->Void,_ cancel:@escaping()->Void){self.selected=selected;self.cancel=cancel}
+        func contactPickerDidCancel(_ picker:CNContactPickerViewController){cancel()}
         func contactPicker(_ picker:CNContactPickerViewController,didSelect contactProperty:CNContactProperty){
             guard let phone=contactProperty.value as? CNPhoneNumber else{return}
             let contact=contactProperty.contact
