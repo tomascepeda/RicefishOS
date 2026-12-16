@@ -65,6 +65,14 @@ jobs:
           test -n "$parent"
           python3 -m tools.patch_ext4_lab --system "$system" --apk watch/build/outputs/apk/debug/watch-debug.apk --parent "$parent" --output firmware/system-modified.lab.img --apksigner "$ANDROID_HOME/build-tools/35.0.0/apksigner" --aapt "$ANDROID_HOME/build-tools/35.0.0/aapt" > reports/modified.json
           cat reports/modified.json
+      - name: Compare the stock and modified images against original AVB
+        shell: bash
+        run: |
+          verifier="$RUNNER_TEMP/avbtool.py"
+          curl -fsSL --max-time 60 'https://android.googlesource.com/platform/external/avb/+/c165cac85bdb1a4726c5ec72c92a45495ed70d08/avbtool.py?format=TEXT' | base64 -d > "$verifier"
+          python3 -m tools.verify_stock_avb firmware/stock.zip --images firmware/lab-images --avbtool "$verifier" --modified-system firmware/system-modified.lab.img > "$RUNNER_TEMP/avb-report.json"
+          cp "$RUNNER_TEMP/avb-report.json" reports/avb-comparison.json
+          cat reports/avb-comparison.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:
