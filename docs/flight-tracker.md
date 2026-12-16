@@ -1,0 +1,12 @@
+# Native flight tracker v0.22
+
+Search by airline IATA flight number and departure date in the local timezone of the origin airport. The screen displays every matching returned leg (not just the first), scheduled and revised local times, status, origin/destination IATA codes, departure gate and terminal, and delay calculated from revised minus scheduled UTC time where available. Missing fields remain unknown. Fetched time is not the provider's last update time; both are displayed. Save up to 12 number/date favorites, long press to remove. No results are persisted, no position tracking, push alerts or background requests. Confirm critical details with the airline.
+
+## Data provider
+AeroDataBox Flight Status, single day, dateLocalRole=Departure: https://aerodatabox.com/flight-history/ and https://doc.aerodatabox.com/. Subscription, quotas and data attribution terms apply: https://aerodatabox.com/pricing/. Provider integration is implemented but has not been exercised against a live account.
+
+## Private gateway
+Python 3.11+ standard library. Set AERODATABOX_RAPIDAPI_KEY and RICEFISH_FLIGHT_TOKEN as server environment variables, not source code. Generate a distinct random device access token with python3 -c 'import secrets; print(secrets.token_urlsafe(32))'. Run python3 flight-server/server.py on a trusted private host. The process listens on 127.0.0.1:8088 only. Configure an HTTPS reverse proxy for /v1/flights with a valid TLS certificate, connection/time/body limits, and access logs disabled or redacted. Do not expose the Python HTTP server directly or put a provider key on the watch. Configure the HTTPS URL ending in /v1/flights and the separate device token on the watch. The token is held in app-private preferences, not hardware-backed credential storage. Rotate it if compromised. Server validates the query, authenticates token, limits upstream requests to one every 30 seconds globally, rejects redirects, bounds responses and never persists flight results. Configure provider quota/spending limits before use. This is a single-user prototype, not a production multi-user gateway.
+
+## Tests
+Java flight number/date tests and Python query/normalization fixtures. Fixtures are synthetic, not actual flight records. Verify provider schema, authentication, quotas, network failures, no results, multiple legs, code shares, round-screen readability and real flight status against airline information after deployment. No credentials, subscription or public deployment have been created.

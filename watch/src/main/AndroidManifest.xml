@@ -32,6 +32,7 @@
         </service>
         <service android:name=".WorkoutService" android:exported="false" android:foregroundServiceType="health|location"/>
         <service android:name=".BridgeService" android:exported="false" android:foregroundServiceType="connectedDevice"/>
+        <activity android:name=".FlightActivity" android:exported="false"/>
         <activity android:name=".CalculatorActivity" android:exported="false"/>
         <activity android:name=".WorldClockActivity" android:exported="false"/>
         <activity android:name=".CurrencyActivity" android:exported="false"/>
