@@ -20,7 +20,7 @@ public final class DashboardActivity extends Activity {
     private float startX,startY;
     private final Handler handler=new Handler(Looper.getMainLooper());
     private final Runnable batteryTick=new Runnable(){public void run(){updateBattery();handler.postDelayed(this,30000);}};
-    private TextView battery;
+    private TextView battery,flightLabel;
     private ProgressRing batteryRing;
     private final LinkedHashMap<String,Runnable> recent=new LinkedHashMap<>();
     private final LinkedHashMap<String,WatchGlyph.Kind> recentGlyph=new LinkedHashMap<>();
@@ -39,7 +39,7 @@ public final class DashboardActivity extends Activity {
     @Override protected void onResume(){super.onResume();handler.removeCallbacks(batteryTick);handler.post(batteryTick);if(screen.equals("apps"))showApps();else if(screen.equals("installed"))showInstalled();}
     @Override protected void onPause(){handler.removeCallbacks(batteryTick);super.onPause();}
     private void reset(String page){
-        screen=page;battery=null;batteryRing=null;body.animate().cancel();body.removeAllViews();scroll.scrollTo(0,0);
+        screen=page;battery=null;batteryRing=null;flightLabel=null;body.animate().cancel();body.removeAllViews();scroll.scrollTo(0,0);
         body.setAlpha(.65f);body.setScaleX(.96f);body.setScaleY(.96f);
         body.animate().alpha(1).scaleX(1).scaleY(1).setDuration(180).setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
     }
@@ -48,7 +48,7 @@ public final class DashboardActivity extends Activity {
         if(i==null)return -1;int level=i.getIntExtra(BatteryManager.EXTRA_LEVEL,-1),scale=i.getIntExtra(BatteryManager.EXTRA_SCALE,-1);
         return level>=0&&scale>0?Math.round(100f*level/scale):-1;
     }
-    private void updateBattery(){if(battery!=null||batteryRing!=null){int p=batteryPercent();if(battery!=null)battery.setText(p<0?"—":p+"%");if(batteryRing!=null)batteryRing.setProgress(p,100,"%",WatchUi.GREEN);}}
+    private void updateBattery(){if(flightLabel!=null){String label=PinnedFlight.label(this,java.time.Instant.now().getEpochSecond());flightLabel.setText(label);flightLabel.setVisibility(label.isEmpty()?View.GONE:View.VISIBLE);}if(battery!=null||batteryRing!=null){int p=batteryPercent();if(battery!=null)battery.setText(p<0?"—":p+"%");if(batteryRing!=null)batteryRing.setProgress(p,100,"%",WatchUi.GREEN);}}
     private void open(Class<?> type){
         String label=type==FlightActivity.class?"Vuelos":type==CalculatorActivity.class?"Calculadora":type==WorldClockActivity.class?"Reloj mundial":type==CurrencyActivity.class?"Divisas":type==NativeAppsActivity.class?"Apps de Wear OS":type==MainActivity.class?"Notificaciones":type==MediaActivity.class?"En reproducción":type==StepSessionActivity.class?"Actividad":type==StepTransferActivity.class?"Compartir":type==PairingActivity.class?"Bluetooth":type==ActivityStatsActivity.class?"Estadísticas":type==HealthHistoryActivity.class?"Historial":type==HeartRateActivity.class?"Frecuencia cardíaca":type==ClockToolsActivity.class?"Reloj":type==FlashlightActivity.class?"Linterna":"Esferas";
         WatchGlyph.Kind kind=type==FlightActivity.class?WatchGlyph.Kind.FLIGHT:type==CalculatorActivity.class?WatchGlyph.Kind.CALCULATOR:type==WorldClockActivity.class?WatchGlyph.Kind.WORLD:type==CurrencyActivity.class?WatchGlyph.Kind.CURRENCY:type==NativeAppsActivity.class?WatchGlyph.Kind.APPS:type==MainActivity.class?WatchGlyph.Kind.BELL:type==MediaActivity.class?WatchGlyph.Kind.MUSIC:type==StepSessionActivity.class?WatchGlyph.Kind.STEPS:type==StepTransferActivity.class?WatchGlyph.Kind.SHARE:type==PairingActivity.class?WatchGlyph.Kind.LINK:type==ActivityStatsActivity.class?WatchGlyph.Kind.STEPS:type==HealthHistoryActivity.class?WatchGlyph.Kind.STEPS:type==HeartRateActivity.class?WatchGlyph.Kind.HEART:type==FlashlightActivity.class?WatchGlyph.Kind.SUN:WatchGlyph.Kind.FACE;
@@ -83,6 +83,7 @@ public final class DashboardActivity extends Activity {
         clock.setTextSize(52);clock.setTextColor(Color.WHITE);clock.setGravity(Gravity.CENTER);
         clock.setTypeface(Typeface.create(faceStyle==1?"sans-serif-light":"sans-serif-medium",Typeface.NORMAL));clock.setIncludeFontPadding(false);
         body.addView(clock,new LinearLayout.LayoutParams(-1,-2));
+        flightLabel=center("",12,WatchUi.BLUE);flightLabel.setOnClickListener(v->open(FlightActivity.class));WatchUi.add(body,flightLabel);
         batteryRing=new ProgressRing(this);body.addView(batteryRing,new LinearLayout.LayoutParams(dp(58),dp(58)));batteryRing.setOnClickListener(v->showControls());updateBattery();
         LinearLayout row=new LinearLayout(this);row.setGravity(Gravity.CENTER);body.addView(row);
         tile(row,"Actividad",WatchGlyph.Kind.STEPS,0xff20382a,()->open(StepSessionActivity.class),44);

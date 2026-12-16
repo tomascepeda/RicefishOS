@@ -1,7 +1,8 @@
-# RicefishOS — 0.22.0-dev
+# RicefishOS — 0.23.0-dev
 Experimental stock-based firmware project for TicWatch E3 (ricefish). **Not a flashable ROM.** No proprietary firmware distributed.
 
-## New in 0.22
+## New in 0.23
+- Pin one queried flight leg to the Ricefish digital face and dashboard, cached departure countdown with age indication, optional bounded WorkManager flight change monitoring and private notifications. Requires configured flight gateway. Not an independently selectable Wear OS complication slot; no exact-time or guaranteed real-time alerts.
 - Native flight status app with IATA flight-number and local departure-date search, multiple legs, schedule/revised times, departure delay, terminal/gate, manual refresh and local favorites. Includes a private AeroDataBox gateway implementation; credentials and HTTPS deployment required, no live provider access verified. See [flight tracker](docs/flight-tracker.md).
 - Native decimal calculator, dual world clock with searchable IANA zones and local saved choices, and 24-currency converter with daily HTTPS reference rates and offline cache. Calculator uses sequential operations; percentages divide the current operand by 100. Exchange rates are indicative and not Argentina-specific blue/MEP/card quotes. No amounts sent to provider. See [native tools](docs/native-tools.md).
 - Native access panel for Google Play, Google Maps and Spotify, official store listings, scoped package visibility, enabled/launchable status, refreshed app catalog and read-only ADB compatibility report. The supported starting point is the stock Wear OS firmware with RicefishOS installed as an ordinary app. Google certification, app availability and runtime functionality must be checked on the real E3; no spoofing, APK repackaging or Google service replacement. See [Play compatibility](docs/play-compatibility.md).

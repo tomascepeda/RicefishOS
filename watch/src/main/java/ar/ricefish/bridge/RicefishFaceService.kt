@@ -62,7 +62,13 @@ class RicefishFaceService : WatchFaceService() {
                 paint.textSize = w*.24f
                 val pattern = if (DateFormat.is24HourFormat(this@RicefishFaceService)) "HH:mm" else "h:mm"
                 canvas.drawText(zonedDateTime.format(DateTimeFormatter.ofPattern(pattern)), x, y+h*.075f, paint)
-                if (!ambient && FacePreferences.seconds(this@RicefishFaceService)) {
+                val flight = PinnedFlight.label(this@RicefishFaceService, zonedDateTime.toEpochSecond())
+                if (!ambient && flight.isNotEmpty()) {
+                    paint.color = 0xff0a84ff.toInt()
+                    paint.textSize = w*.045f
+                    while (paint.measureText(flight)>w*.80f && paint.textSize>w*.03f) paint.textSize *= .92f
+                    canvas.drawText(flight, x, y+h*.25f, paint)
+                } else if (!ambient && FacePreferences.seconds(this@RicefishFaceService)) {
                     paint.color = 0xff98989d.toInt()
                     paint.textSize = w*.065f
                     canvas.drawText(zonedDateTime.format(DateTimeFormatter.ofPattern("ss")), x, y+h*.25f, paint)
