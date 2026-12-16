@@ -13,7 +13,8 @@ import android.widget.*;
 public final class StepSessionActivity extends Activity {
     private TextView status,elapsedView,gpsMetrics;
     private Switch gpsToggle,heartToggle;
-    private EditText maximum;
+    private EditText maximum,weight;
+    private TextView energy;
     private TextView heartMetrics;
     private ProgressRing ring;
     private Button start,finish,discard,pause;
@@ -43,6 +44,8 @@ public final class StepSessionActivity extends Activity {
         heartToggle=new Switch(this);heartToggle.setText("Medir pulso");WatchUi.add(layout,heartToggle);
         maximum=new EditText(this);maximum.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);maximum.setHint("FC máxima opcional");maximum.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(3)});maximum.setTextSize(13);WatchUi.add(layout,maximum);
         heartMetrics=WatchUi.text(this,"Pulso desactivado",13,WatchUi.RED);WatchUi.add(layout,heartMetrics);
+        weight=new EditText(this);weight.setHint("Peso kg (opcional, adultos)");weight.setInputType(android.text.InputType.TYPE_CLASS_NUMBER|android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL);weight.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(6)});weight.setTextSize(13);WatchUi.add(layout,weight);
+        energy=WatchUi.text(this,"Calorías estimadas · caminata/carrera",12,WatchUi.ORANGE);WatchUi.add(layout,energy);
         ring=new ProgressRing(this);LinearLayout.LayoutParams params=new LinearLayout.LayoutParams(WatchUi.dp(this,96),WatchUi.dp(this,96));params.gravity=Gravity.CENTER;layout.addView(ring,params);ring.setProgress(-1,1000,"pasos",WatchUi.GREEN);
         status=WatchUi.text(this,"Conectando…",13,WatchUi.MUTED);status.setGravity(Gravity.CENTER);WatchUi.add(layout,status);
         start=WatchUi.action(this,"Iniciar",0xff23683a,this::request);WatchUi.add(layout,start);
@@ -82,8 +85,11 @@ public final class StepSessionActivity extends Activity {
         String kind=new String[]{"","walking","running","other"}[Math.max(0,workout.getSelectedItemPosition())];
         int max=0;String raw=maximum.getText().toString().trim();
         if(heartToggle.isChecked()&&!raw.isEmpty()){try{max=Integer.parseInt(raw);}catch(NumberFormatException ignored){}if(max<100||max>250){maximum.setError("Ingresá un valor entre 100 y 250");return;}}
+        double kg=0;String w=weight.getText().toString().trim();
+        if(!w.isEmpty()){try{kg=Double.parseDouble(w.replace(',','.'));}catch(NumberFormatException ignored){}if(!EnergyEstimate.validWeight(kg)){weight.setError("Peso válido: 30–250 kg");return;}}
         try{
-            starting=true;startForegroundService(new Intent(this,WorkoutService.class).setAction(WorkoutService.START).putExtra("kind",kind).putExtra("gps",gpsToggle.isChecked()).putExtra("heart",heartToggle.isChecked()).putExtra("zoneMax",max));
+            starting=true;startForegroundService(new Intent(this,WorkoutService.class).setAction(WorkoutService.START).putExtra("kind",kind).putExtra("gps",gpsToggle.isChecked()).putExtra("heart",heartToggle.isChecked()).putExtra("zoneMax",max).putExtra("estimateWeight",kg));
+            weight.setText("");
             handler.postDelayed(startDeadline,3000);refresh();
         }catch(RuntimeException ex){starting=false;refresh();status.setText("No se pudo iniciar el servicio");}
     }
@@ -95,7 +101,9 @@ public final class StepSessionActivity extends Activity {
         else{elapsedView.setText("00:00");ring.setProgress(-1,1000,"pasos",WatchUi.GREEN);}
         status.setText(!available?"Sensor de pasos no disponible":starting?"Iniciando…":service==null?"Conectando…":service.message());
         start.setEnabled(available&&service!=null&&!active&&!starting);
-        workout.setEnabled(!active&&!starting);gpsToggle.setEnabled(!active&&!starting);heartToggle.setEnabled(!active&&!starting);maximum.setEnabled(!active&&!starting);
+        workout.setEnabled(!active&&!starting);gpsToggle.setEnabled(!active&&!starting);heartToggle.setEnabled(!active&&!starting);maximum.setEnabled(!active&&!starting);weight.setEnabled(!active&&!starting);
+        int kcal=active?service.estimatedKcal():-1;
+        energy.setText(kcal>=0?kcal+" kcal activas aprox.":"Calorías estimadas · opcional");
         heartMetrics.setText(active?service.pulseText():"Pulso opcional · zonas con FC máxima ingresada");
         pause.setEnabled(active);pause.setText(active&&service.paused()?"Reanudar":"Pausar");
         if(active&&service.gpsRequested()){

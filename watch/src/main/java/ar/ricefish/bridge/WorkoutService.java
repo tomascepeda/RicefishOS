@@ -28,6 +28,7 @@ public final class WorkoutService extends Service implements SensorEventListener
     private Sensor heartSensor;
     private WorkoutPulse pulse;
     private int zoneMax;
+    private double estimateWeight;
     private long sensorSince;
     private LocationManager locations;
     private GpsTrack gps;
@@ -49,16 +50,17 @@ public final class WorkoutService extends Service implements SensorEventListener
         if(intent==null){if(!running)stopSelf(startId);return START_NOT_STICKY;}
         String action=intent.getAction();
         if(START.equals(action)){
-            if(!running)begin(intent.getStringExtra("kind"),intent.getBooleanExtra("gps",false),intent.getBooleanExtra("heart",false),intent.getIntExtra("zoneMax",0));
+            if(!running)begin(intent.getStringExtra("kind"),intent.getBooleanExtra("gps",false),intent.getBooleanExtra("heart",false),intent.getIntExtra("zoneMax",0),intent.getDoubleExtra("estimateWeight",0));
         }else if(running&&sessionId.equals(intent.getStringExtra("session"))){
             if(SAVE.equals(action))finishSession(true,"Sesión finalizada");
             else if(DISCARD.equals(action))finishSession(false,"Sesión descartada");
         }else if(!running)stopSelf(startId);
         return START_NOT_STICKY;
     }
-    private void begin(String selected,boolean useGps,boolean useHeart,int maximum){
+    private void begin(String selected,boolean useGps,boolean useHeart,int maximum,double weight){
         kind=selected==null?"":selected;
         if(!kind.equals("walking")&&!kind.equals("running")&&!kind.equals("other"))kind="";
+        estimateWeight=EnergyEstimate.validWeight(weight)?weight:0;
         heartRequested=useHeart;heartRegistered=false;pulse=new WorkoutPulse();zoneMax=maximum>=100&&maximum<=250?maximum:0;
         gpsRequested=useGps&&(kind.equals("walking")||kind.equals("running"));
         gpsRegistered=false;gpsProviderEnabled=false;gps=null;gpsStatus=gpsRequested?"Buscando GPS…":"GPS desactivado";
@@ -152,6 +154,7 @@ public final class WorkoutService extends Service implements SensorEventListener
         }
         getSystemService(NotificationManager.class).notify(NOTIFICATION,notification());
     }
+    int estimatedKcal(){return counter==null?-1:EnergyEstimate.kcal(kind,estimateWeight,elapsed()/1000);}
     boolean running(){return running;}
     int steps(){return counter==null?-1:counter.steps();}
     long elapsed(){return counter==null?0:counter.elapsed(SystemClock.elapsedRealtime());}
@@ -205,13 +208,15 @@ public final class WorkoutService extends Service implements SensorEventListener
                         if(distance>0&&distance<=43200&&distance<=duration*12+1)row.put("distanceMeters",distance);
                     }
                     if(pulse!=null&&pulse.count()>0)row.put("heartSamples",pulse.count()).put("heartAverage",pulse.average()).put("heartMin",pulse.min()).put("heartMax",pulse.max());
+                    int kcal=EnergyEstimate.kcal(kind,estimateWeight,counter.elapsed(now)/1000);
+                    if(kcal>=0)row.put("estimatedActiveKcal",kcal).put("energyMethod","met2024-reference-v1");
                     new HealthHistory(this).save(row);historySaved=true;
                     out=latest.startWrite();out.write(row.toString().getBytes(StandardCharsets.UTF_8));latest.finishWrite(out);out=null;
                     message=reason+" · guardado en Historial";
                 }catch(Exception e){if(out!=null)latest.failWrite(out);message=historySaved?"Guardado en Historial; exportación rápida no disponible":"No se pudo guardar; revisá el historial";}
             }
         }
-        counter=null;gps=null;pulse=null;gpsRequested=false;heartRequested=false;
+        counter=null;gps=null;pulse=null;estimateWeight=0;gpsRequested=false;heartRequested=false;
         getSharedPreferences("workout_status",MODE_PRIVATE).edit().putBoolean("active",false).putString("message",message).apply();
         stopForeground(STOP_FOREGROUND_REMOVE);stopSelf();
     }
