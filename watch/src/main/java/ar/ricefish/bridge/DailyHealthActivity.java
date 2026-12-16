@@ -12,7 +12,7 @@ public final class DailyHealthActivity extends TravelScreen {
     private final Handler handler=new Handler(Looper.getMainLooper());
     private final Runnable refresh=new Runnable(){public void run(){if(visible){render();handler.postDelayed(this,2000);}}};
     @Override public void onCreate(Bundle b){
-        super.onCreate(b);page("Salud diaria",true);store=new DailyHealthStore(this);
+        super.onCreate(b);page("Salud diaria",true);store=new DailyHealthStore(this);if(store.active()&&!DailyHealthService.live)store.active(false,"Sesión interrumpida · cobertura parcial");
         overview=WatchUi.text(this,"",15,WatchUi.INK);WatchUi.add(body,overview);
         pulse=new Switch(this);pulse.setText("Muestras de pulso cada 15 min aprox.");WatchUi.add(body,pulse);
         hints=new Switch(this);hints.setText("Sugerir entrenamientos");WatchUi.add(body,hints);
@@ -24,7 +24,7 @@ public final class DailyHealthActivity extends TravelScreen {
         text("Cobertura parcial: no cuenta pasos anteriores al inicio ni garantiza medición con el reloj suspendido. No es monitor médico. El pulso diario no se exporta aún.",11,WatchUi.MUTED);
     }
     private void request(){
-        if(store.active()){error("Ya hay una sesión activa");return;}
+        if(DailyHealthService.live){error("Ya hay una sesión activa");return;}
         if(Build.VERSION.SDK_INT>=29&&checkSelfPermission(Manifest.permission.ACTIVITY_RECOGNITION)!=PackageManager.PERMISSION_GRANTED){requestPermissions(new String[]{Manifest.permission.ACTIVITY_RECOGNITION},1);return;}
         if(pulse.isChecked()&&checkSelfPermission(Manifest.permission.BODY_SENSORS)!=PackageManager.PERMISSION_GRANTED){requestPermissions(new String[]{Manifest.permission.BODY_SENSORS},2);return;}
         begin();
