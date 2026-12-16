@@ -17,6 +17,7 @@ public final class HealthHistoryActivity extends Activity {
     @Override protected void onResume(){super.onResume();render();}
     private void render(){
         body.removeAllViews();body.addView(WatchUi.heading(this,"Historial"));
+        WatchUi.add(body,WatchUi.action(this,"Estadísticas",WatchUi.CARD,()->startActivity(new Intent(this,ActivityStatsActivity.class))));
         var records=history.list();
         if(records.isEmpty())WatchUi.add(body,WatchUi.text(this,"No hay registros guardados.",14,WatchUi.MUTED));
         for(JSONObject record:records){
