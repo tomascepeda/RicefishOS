@@ -20,8 +20,8 @@ struct ContentView: View {
         NavigationStack {
             Form {
                 Section("Actividad") {
-                    Toggle("Guardar próxima sesión BLE automáticamente",isOn:$autoSaveNext).disabled(saving)
-                    Text("Solo una sesión, con el iPhone abierto y tu selección explícita del reloj.").font(.caption)
+                    Toggle("Guardar próxima sesión de solo pasos automáticamente",isOn:$autoSaveNext).disabled(saving)
+                    Text("Solo pasos, una sesión, con el iPhone abierto. Pulso y entrenamientos requieren confirmación.").font(.caption)
                     Button("Buscar reloj por Bluetooth") { autoSaveRequested=false;transfer.scan() }.disabled(saving)
                     ForEach(transfer.watches) { watch in
                         Button(watch.name) { autoSaveRequested=autoSaveNext;autoSaveNext=false;transfer.connect(watch) }.disabled(saving)
