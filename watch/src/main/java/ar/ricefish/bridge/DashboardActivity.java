@@ -50,8 +50,8 @@ public final class DashboardActivity extends Activity {
     }
     private void updateBattery(){if(battery!=null||batteryRing!=null){int p=batteryPercent();if(battery!=null)battery.setText(p<0?"—":p+"%");if(batteryRing!=null)batteryRing.setProgress(p,100,"%",WatchUi.GREEN);}}
     private void open(Class<?> type){
-        String label=type==MainActivity.class?"Notificaciones":type==MediaActivity.class?"En reproducción":type==StepSessionActivity.class?"Actividad":type==StepTransferActivity.class?"Compartir":type==PairingActivity.class?"Bluetooth":type==HealthHistoryActivity.class?"Historial":type==HeartRateActivity.class?"Frecuencia cardíaca":type==ClockToolsActivity.class?"Reloj":type==FlashlightActivity.class?"Linterna":"Esferas";
-        WatchGlyph.Kind kind=type==MainActivity.class?WatchGlyph.Kind.BELL:type==MediaActivity.class?WatchGlyph.Kind.MUSIC:type==StepSessionActivity.class?WatchGlyph.Kind.STEPS:type==StepTransferActivity.class?WatchGlyph.Kind.SHARE:type==PairingActivity.class?WatchGlyph.Kind.LINK:type==HealthHistoryActivity.class?WatchGlyph.Kind.STEPS:type==HeartRateActivity.class?WatchGlyph.Kind.HEART:type==FlashlightActivity.class?WatchGlyph.Kind.SUN:WatchGlyph.Kind.FACE;
+        String label=type==MainActivity.class?"Notificaciones":type==MediaActivity.class?"En reproducción":type==StepSessionActivity.class?"Actividad":type==StepTransferActivity.class?"Compartir":type==PairingActivity.class?"Bluetooth":type==ActivityStatsActivity.class?"Estadísticas":type==HealthHistoryActivity.class?"Historial":type==HeartRateActivity.class?"Frecuencia cardíaca":type==ClockToolsActivity.class?"Reloj":type==FlashlightActivity.class?"Linterna":"Esferas";
+        WatchGlyph.Kind kind=type==MainActivity.class?WatchGlyph.Kind.BELL:type==MediaActivity.class?WatchGlyph.Kind.MUSIC:type==StepSessionActivity.class?WatchGlyph.Kind.STEPS:type==StepTransferActivity.class?WatchGlyph.Kind.SHARE:type==PairingActivity.class?WatchGlyph.Kind.LINK:type==ActivityStatsActivity.class?WatchGlyph.Kind.STEPS:type==HealthHistoryActivity.class?WatchGlyph.Kind.STEPS:type==HeartRateActivity.class?WatchGlyph.Kind.HEART:type==FlashlightActivity.class?WatchGlyph.Kind.SUN:WatchGlyph.Kind.FACE;
         remember(label,kind,()->open(type));startActivity(new Intent(this,type));
     }
     private void remember(String label,WatchGlyph.Kind glyph,Runnable action){
@@ -112,6 +112,7 @@ public final class DashboardActivity extends Activity {
             internal("bluetooth","Bluetooth",WatchGlyph.Kind.LINK,WatchUi.BLUE,()->open(PairingActivity.class)),
             internal("settings","Ajustes",WatchGlyph.Kind.SETTINGS,0xff68686e,this::showSettings),
             internal("faces","Esferas",WatchGlyph.Kind.FACE,WatchUi.ORANGE,this::showFacePicker),
+            internal("stats","Estadísticas",WatchGlyph.Kind.STEPS,WatchUi.GREEN,()->open(ActivityStatsActivity.class)),
             internal("history","Historial",WatchGlyph.Kind.STEPS,0xff249d4b,()->open(HealthHistoryActivity.class)),
             internal("heart","Pulso",WatchGlyph.Kind.HEART,WatchUi.RED,()->open(HeartRateActivity.class)),
             internal("timer","Temporizador",WatchGlyph.Kind.FACE,WatchUi.ORANGE,()->open(ClockToolsActivity.class)),
