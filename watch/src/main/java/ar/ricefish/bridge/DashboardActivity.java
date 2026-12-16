@@ -20,6 +20,8 @@ public final class DashboardActivity extends Activity {
         steps.setOnClickListener(v->startActivity(new Intent(this,StepSessionActivity.class)));
         Button send=new Button(this);send.setText("Enviar pasos por BLE");body.addView(send);
         send.setOnClickListener(v->startActivity(new Intent(this,StepTransferActivity.class)));
+        Button media=new Button(this);media.setText("Control multimedia");body.addView(media);
+        media.setOnClickListener(v->startActivity(new Intent(this,MediaActivity.class)));
         Button apps=new Button(this);apps.setText("Aplicaciones");body.addView(apps);
         apps.setOnClickListener(v->{
             apps.setEnabled(false);
