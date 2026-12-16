@@ -36,6 +36,7 @@ public final class MediaActivity extends Activity {
         LinearLayout volume=new LinearLayout(this);volume.setGravity(android.view.Gravity.CENTER);controls.addView(volume);
         mediaKey(volume,"Bajar volumen","−",MediaReport.Button.VOLUME_DOWN,44);
         mediaKey(volume,"Subir volumen","+",MediaReport.Button.VOLUME_UP,44);
+        WatchUi.add(body,WatchUi.action(this,"Reproducción en vivo (AMS)",WatchUi.BLUE,()->startActivity(new android.content.Intent(this,AmsActivity.class))));
         WatchUi.add(body,WatchUi.action(this,"Recibir música",WatchUi.CARD,()->startActivity(new android.content.Intent(this,MediaReceiveActivity.class))));
         WatchUi.add(body,WatchUi.action(this,"Borrar pista",WatchUi.CARD,()->{MediaSnapshot.clear();refreshMetadata();}));
         WatchUi.add(body,WatchUi.action(this,"Desconectar",0xff572020,()->{stop();status.setText("Desconectado");}));
