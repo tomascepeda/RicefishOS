@@ -64,14 +64,18 @@ jobs:
           manager=$(find "$sdk/cmdline-tools" -type f -name sdkmanager | sort -V | tail -1)
           image='system-images;android-34;android-wear;x86_64'
           "$manager" --sdk_root="$sdk" 'emulator' "$image"
-          printf 'no\n' | "${manager%/*}/avdmanager" create avd --name ricefish-smoke --package "$image" --force
+          "${manager%/*}/avdmanager" create avd --name ricefish-smoke --package "$image" --device wearos_small_round --force </dev/null
+          "$sdk/emulator/emulator" -list-avds | grep -x ricefish-smoke
           export PATH="$sdk/platform-tools:$PATH"
           "$sdk/emulator/emulator" -avd ricefish-smoke -port 5554 -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect >"$RUNNER_TEMP/ricefish-emulator.log" 2>&1 &
           emulator_pid=$!
           trap 'kill "$emulator_pid" 2>/dev/null || true' EXIT
           if ! timeout 360 bash -c '
-            until [[ "$(adb -s emulator-5554 shell getprop sys.boot_completed 2>/dev/null | tr -d "\r")" == 1 ]]; do sleep 3; done
-          '; then
+            until [[ "$(adb -s emulator-5554 shell getprop sys.boot_completed 2>/dev/null | tr -d "\r")" == 1 ]]; do
+              kill -0 "$1" 2>/dev/null || exit 1
+              sleep 3
+            done
+          ' _ "$emulator_pid"; then
             tail -n 60 "$RUNNER_TEMP/ricefish-emulator.log"
             exit 1
           fi
