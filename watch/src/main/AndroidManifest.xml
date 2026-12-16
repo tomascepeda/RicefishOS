@@ -8,7 +8,7 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
     <uses-permission android:name="android.permission.ACTIVITY_RECOGNITION"/>
     <queries><intent><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent></queries>
-    <application android:label="RicefishOS" android:theme="@android:style/Theme.Material.NoActionBar" android:allowBackup="false">
+    <application android:label="RicefishOS" android:theme="@style/RicefishTheme" android:allowBackup="false">
         <service android:name=".BridgeService" android:exported="false" android:foregroundServiceType="connectedDevice"/>
         <activity android:name=".FacePreviewActivity" android:exported="false"/>
         <activity android:name=".PairingActivity" android:exported="false"/>

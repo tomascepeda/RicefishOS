@@ -24,9 +24,10 @@ public final class StepTransferActivity extends Activity {
     @Override public void onCreate(Bundle state){
         super.onCreate(state);
         manager=getSystemService(BluetoothManager.class);
-        LinearLayout body=new LinearLayout(this);body.setOrientation(1);body.setPadding(16,16,16,16);setContentView(body);
-        status=new TextView(this);status.setText("Seleccioná el iPhone ya vinculado.");body.addView(status);
-        Button stop=new Button(this);stop.setText("Cancelar envío");body.addView(stop);stop.setOnClickListener(v->stop("Cancelado"));
+        LinearLayout body=new LinearLayout(this);body.setOrientation(1);body.setPadding(WatchUi.dp(this,14),WatchUi.dp(this,8),WatchUi.dp(this,14),WatchUi.dp(this,14));ScrollView scroll=new ScrollView(this);scroll.addView(body);setContentView(scroll);
+        body.addView(WatchUi.heading(this,"Compartir actividad"));
+        status=WatchUi.text(this,"Seleccioná el iPhone ya vinculado.",13,WatchUi.MUTED);WatchUi.add(body,status);
+        WatchUi.add(body,WatchUi.action(this,"Cancelar envío",0xff572020,()->stop("Cancelado")));
         devices=new LinearLayout(this);devices.setOrientation(1);body.addView(devices);
         if(Build.VERSION.SDK_INT>=31&&(checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT)!=PackageManager.PERMISSION_GRANTED||checkSelfPermission(Manifest.permission.BLUETOOTH_ADVERTISE)!=PackageManager.PERMISSION_GRANTED)){
             requestPermissions(new String[]{Manifest.permission.BLUETOOTH_CONNECT,Manifest.permission.BLUETOOTH_ADVERTISE},8);
@@ -39,7 +40,7 @@ public final class StepTransferActivity extends Activity {
         devices.removeAllViews();BluetoothAdapter a=manager.getAdapter();
         if(a==null||!a.isEnabled()){status.setText("Activá Bluetooth");return;}
         for(BluetoothDevice d:a.getBondedDevices()){
-            Button b=new Button(this);b.setText(d.getName()==null?"Dispositivo vinculado":d.getName());devices.addView(b);b.setOnClickListener(v->share(d));
+            WatchUi.add(devices,WatchUi.action(this,d.getName()==null?"Dispositivo vinculado":d.getName(),WatchUi.CARD,()->share(d)));
         }
     }
     private void share(BluetoothDevice d){

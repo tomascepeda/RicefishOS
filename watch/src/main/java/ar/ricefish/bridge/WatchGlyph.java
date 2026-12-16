@@ -1,0 +1,36 @@
+package ar.ricefish.bridge;
+
+import android.graphics.*;
+import android.graphics.drawable.Drawable;
+
+/** Original vector symbols, no proprietary fonts or image assets. */
+final class WatchGlyph extends Drawable {
+    enum Kind { PHONE, MUSIC, STEPS, SHARE, APPS, LINK, FACE, SETTINGS, BELL, BATTERY, WIFI, SUN, BACK }
+    private final Kind kind;private final int color;
+    private final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);
+    WatchGlyph(Kind kind,int color){this.kind=kind;this.color=color;}
+    private void line(Canvas c,float x,float y,float xx,float yy){c.drawLine(x,y,xx,yy,p);}
+    @Override public void draw(Canvas c){
+        Rect b=getBounds();c.save();c.translate(b.left,b.top);c.scale(b.width()/48f,b.height()/48f);
+        p.setColor(color);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(3.2f);p.setStrokeCap(Paint.Cap.ROUND);p.setStrokeJoin(Paint.Join.ROUND);
+        switch(kind){
+            case PHONE -> {c.drawRoundRect(14,5,34,43,4,4,p);line(c,21,10,27,10);line(c,22,37,26,37);}
+            case MUSIC -> {line(c,20,12,20,34);line(c,20,12,37,8);line(c,37,8,37,30);p.setStyle(Paint.Style.FILL);c.drawOval(8,29,21,39,p);c.drawOval(25,25,38,35,p);}
+            case STEPS -> {p.setStyle(Paint.Style.FILL);c.drawCircle(28,9,4,p);p.setStyle(Paint.Style.STROKE);line(c,26,16,21,27);line(c,21,27,32,31);line(c,32,31,35,41);line(c,21,27,11,39);line(c,26,16,35,22);line(c,35,22,40,19);line(c,26,16,15,20);}
+            case SHARE -> {c.drawRoundRect(9,19,39,42,5,5,p);line(c,24,29,24,5);line(c,24,5,15,14);line(c,24,5,33,14);}
+            case APPS -> {p.setStyle(Paint.Style.FILL);for(int y=0;y<3;y++)for(int x=0;x<3;x++)c.drawCircle(12+x*12,12+y*12,4,p);}
+            case LINK -> {line(c,17,12,24,6);line(c,24,6,34,15);line(c,34,15,24,24);line(c,24,24,14,15);line(c,24,6,24,42);line(c,24,42,34,33);line(c,34,33,14,15);}
+            case FACE -> {c.drawCircle(24,24,18,p);line(c,24,24,24,12);line(c,24,24,34,28);}
+            case SETTINGS -> {c.drawCircle(24,24,12,p);c.drawCircle(24,24,4,p);for(int i=0;i<8;i++){double a=i*Math.PI/4;line(c,24+(float)Math.cos(a)*13,24+(float)Math.sin(a)*13,24+(float)Math.cos(a)*19,24+(float)Math.sin(a)*19);}}
+            case BELL -> {Path path=new Path();path.moveTo(10,34);path.lineTo(15,28);path.lineTo(15,18);path.cubicTo(15,5,33,5,33,18);path.lineTo(33,28);path.lineTo(38,34);path.close();c.drawPath(path,p);c.drawArc(19,32,29,42,0,180,false,p);}
+            case BATTERY -> {c.drawRoundRect(5,15,40,33,3,3,p);line(c,44,20,44,28);p.setStyle(Paint.Style.FILL);c.drawRoundRect(9,19,30,29,1,1,p);}
+            case WIFI -> {c.drawArc(3,7,45,43,225,90,false,p);c.drawArc(10,15,38,43,225,90,false,p);c.drawArc(17,23,31,43,225,90,false,p);p.setStyle(Paint.Style.FILL);c.drawCircle(24,36,2.5f,p);}
+            case SUN -> {c.drawCircle(24,24,9,p);for(int i=0;i<8;i++){double a=i*Math.PI/4;line(c,24+(float)Math.cos(a)*14,24+(float)Math.sin(a)*14,24+(float)Math.cos(a)*20,24+(float)Math.sin(a)*20);}}
+            case BACK -> {line(c,29,10,15,24);line(c,15,24,29,38);}
+        }
+        c.restore();
+    }
+    @Override public void setAlpha(int alpha){p.setAlpha(alpha);}
+    @Override public void setColorFilter(ColorFilter f){p.setColorFilter(f);}
+    @Override public int getOpacity(){return PixelFormat.TRANSLUCENT;}
+}

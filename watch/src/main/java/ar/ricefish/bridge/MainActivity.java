@@ -14,12 +14,14 @@ public final class MainActivity extends Activity {
     private final Handler main=new Handler(Looper.getMainLooper());
     private BridgeService bridge;
     private boolean bound,started;
-    private TextView status,events;
+    private TextView status;
+    private LinearLayout events;
+    private java.util.List<String> lastCards=java.util.Collections.emptyList();
     private LinearLayout devices;
     private Switch background,preview,alerts;
     private final Runnable refresh=new Runnable(){public void run(){
         if(!started)return;
-        if(bridge!=null){status.setText(bridge.state());events.setText(bridge.events());}
+        if(bridge!=null){status.setText(bridge.state());renderCards(bridge.notificationCards());}
         main.postDelayed(this,750);
     }};
     private final ServiceConnection connection=new ServiceConnection(){
@@ -28,24 +30,44 @@ public final class MainActivity extends Activity {
             bridge=((BridgeService.LocalBinder)b).service();bridge.setVisible(true);
             background.setChecked(bridge.isBackground());alerts.setChecked(bridge.isAlerts());preview.setChecked(false);
         }
-        public void onServiceDisconnected(ComponentName n){bridge=null;status.setText("Servicio desconectado");}
+        public void onServiceDisconnected(ComponentName n){bridge=null;renderCards(java.util.Collections.emptyList());status.setText("Servicio desconectado");}
     };
     @Override public void onCreate(Bundle state){
         super.onCreate(state);getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
         ScrollView scroll=new ScrollView(this);LinearLayout body=new LinearLayout(this);
-        body.setOrientation(1);body.setPadding(18,18,18,18);scroll.addView(body);setContentView(scroll);
-        status=new TextView(this);events=new TextView(this);body.addView(status);
-        background=new Switch(this);background.setText("Mantener conexión");body.addView(background);
+        body.setOrientation(1);body.setPadding(WatchUi.dp(this,14),WatchUi.dp(this,8),WatchUi.dp(this,14),WatchUi.dp(this,14));scroll.setVerticalScrollBarEnabled(false);scroll.addView(body);setContentView(scroll);
+        body.addView(WatchUi.heading(this,"Notificaciones"));
+        status=WatchUi.text(this,"Conectando…",12,WatchUi.MUTED);status.setGravity(android.view.Gravity.CENTER);WatchUi.add(body,status);
+        events=new LinearLayout(this);events.setOrientation(1);body.addView(events);renderCards(java.util.Collections.emptyList());
+        body.addView(WatchUi.heading(this,"Conexión"));
+        background=new Switch(this);background.setText("Mantener conexión");styleSwitch(background);WatchUi.add(body,background);
         background.setOnCheckedChangeListener((v,on)->{if(bridge!=null)bridge.setBackground(on);});
-        alerts=new Switch(this);alerts.setText("Avisos en segundo plano");body.addView(alerts);
+        alerts=new Switch(this);alerts.setText("Avisos en segundo plano");styleSwitch(alerts);WatchUi.add(body,alerts);
         alerts.setOnCheckedChangeListener((v,on)->{if(bridge!=null)bridge.setAlerts(on);});
-        preview=new Switch(this);preview.setText("Texto privado (solo aquí)");body.addView(preview);
+        preview=new Switch(this);preview.setText("Texto privado (solo aquí)");styleSwitch(preview);WatchUi.add(body,preview);
         preview.setOnCheckedChangeListener((v,on)->{if(bridge!=null)bridge.setPreview(on);});
-        Button disconnect=new Button(this);disconnect.setText("Desconectar");body.addView(disconnect);
-        disconnect.setOnClickListener(v->{if(bridge!=null)bridge.stopSession();preview.setChecked(false);background.setChecked(false);alerts.setChecked(false);});
-        Button pair=new Button(this);pair.setText("Vincular / Bluetooth");body.addView(pair);
-        pair.setOnClickListener(v->startActivity(new Intent(this,PairingActivity.class)));
-        devices=new LinearLayout(this);devices.setOrientation(1);body.addView(devices);body.addView(events);
+        WatchUi.add(body,WatchUi.action(this,"Desconectar",0xff572020,()->{if(bridge!=null)bridge.stopSession();preview.setChecked(false);background.setChecked(false);alerts.setChecked(false);}));
+        WatchUi.add(body,WatchUi.action(this,"Vincular / Bluetooth",WatchUi.CARD,()->startActivity(new Intent(this,PairingActivity.class))));
+        devices=new LinearLayout(this);devices.setOrientation(1);body.addView(devices);
+    }
+    private void styleSwitch(Switch toggle){
+        toggle.setTextSize(13);toggle.setPadding(WatchUi.dp(this,10),WatchUi.dp(this,10),WatchUi.dp(this,10),WatchUi.dp(this,10));
+        toggle.setBackground(WatchUi.shape(this,WatchUi.CARD,16));
+    }
+    private void renderCards(java.util.List<String> values){
+        if(values.equals(lastCards)&&events.getChildCount()>0)return;
+        lastCards=new java.util.ArrayList<>(values);events.removeAllViews();
+        if(values.isEmpty()){
+            TextView empty=WatchUi.text(this,"Sin notificaciones",15,WatchUi.MUTED);empty.setGravity(android.view.Gravity.CENTER);
+            empty.setPadding(0,WatchUi.dp(this,20),0,WatchUi.dp(this,20));WatchUi.add(events,empty);return;
+        }
+        for(int i=values.size()-1;i>=0;i--){
+            LinearLayout card=new LinearLayout(this);card.setOrientation(1);int padding=WatchUi.dp(this,12);
+            card.setPadding(padding,padding,padding,padding);card.setBackground(WatchUi.shape(this,WatchUi.CARD,20));
+            TextView source=WatchUi.text(this,"iPhone",11,WatchUi.MUTED);card.addView(source);
+            TextView message=WatchUi.text(this,values.get(i),15,WatchUi.INK);message.setPadding(0,WatchUi.dp(this,6),0,0);card.addView(message);
+            WatchUi.add(events,card);
+        }
     }
     @Override protected void onStart(){
         super.onStart();started=true;bound=bindService(new Intent(this,BridgeService.class),connection,BIND_AUTO_CREATE);
@@ -55,7 +77,7 @@ public final class MainActivity extends Activity {
     }
     @Override protected void onStop(){
         started=false;main.removeCallbacks(refresh);if(bridge!=null)bridge.setVisible(false);
-        if(bound)unbindService(connection);bound=false;bridge=null;events.setText("");preview.setChecked(false);super.onStop();
+        if(bound)unbindService(connection);bound=false;bridge=null;renderCards(java.util.Collections.emptyList());preview.setChecked(false);super.onStop();
     }
     @Override public void onRequestPermissionsResult(int r,String[] p,int[] g){
         super.onRequestPermissionsResult(r,p,g);if(r==1&&g.length>0&&g[0]==PackageManager.PERMISSION_GRANTED)showDevices();
@@ -64,7 +86,7 @@ public final class MainActivity extends Activity {
         devices.removeAllViews();BluetoothAdapter a=getSystemService(BluetoothManager.class).getAdapter();
         if(a==null||!a.isEnabled()){status.setText("Activá Bluetooth");return;}
         for(BluetoothDevice d:a.getBondedDevices()){
-            Button b=new Button(this);b.setText(d.getName()==null?"Dispositivo vinculado":d.getName());devices.addView(b);
+            Button b=WatchUi.action(this,d.getName()==null?"Dispositivo vinculado":d.getName(),WatchUi.CARD,()->{});WatchUi.add(devices,b);
             b.setOnClickListener(v->{
                 if(bridge==null){status.setText("Servicio iniciándose");return;}
                 try{

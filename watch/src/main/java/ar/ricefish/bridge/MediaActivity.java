@@ -19,15 +19,16 @@ public final class MediaActivity extends Activity {
     private final Runnable timeout=()->{stop();status.setText("El iPhone no confirmó el perfil HID.");};
     @Override public void onCreate(Bundle b){
         super.onCreate(b);
-        ScrollView scroll=new ScrollView(this);LinearLayout body=new LinearLayout(this);body.setOrientation(1);body.setPadding(16,16,16,16);scroll.addView(body);setContentView(scroll);
-        status=new TextView(this);status.setText("Control multimedia experimental");body.addView(status);
+        ScrollView scroll=new ScrollView(this);LinearLayout body=new LinearLayout(this);body.setOrientation(1);body.setPadding(WatchUi.dp(this,14),WatchUi.dp(this,8),WatchUi.dp(this,14),WatchUi.dp(this,14));scroll.addView(body);setContentView(scroll);
+        body.addView(WatchUi.heading(this,"En reproducción"));
+        status=WatchUi.text(this,"Elegí el iPhone",13,WatchUi.MUTED);WatchUi.add(body,status);
         devices=new LinearLayout(this);devices.setOrientation(1);body.addView(devices);
         controls=new LinearLayout(this);controls.setOrientation(1);body.addView(controls);
         String[] labels={"Reproducir / pausar","Siguiente","Anterior","Subir volumen","Bajar volumen"};
         for(MediaReport.Button key:MediaReport.Button.values()){
-            Button button=new Button(this);button.setText(labels[key.ordinal()]);button.setEnabled(false);controls.addView(button);keys.add(button);button.setOnClickListener(v->send(key));
+            Button button=WatchUi.action(this,labels[key.ordinal()],key==MediaReport.Button.PLAY_PAUSE?0xff3a3a3e:WatchUi.CARD,()->send(key));button.setEnabled(false);button.setAlpha(.4f);WatchUi.add(controls,button);keys.add(button);
         }
-        Button disconnect=new Button(this);disconnect.setText("Desconectar");body.addView(disconnect);disconnect.setOnClickListener(v->{stop();status.setText("Desconectado");});
+        WatchUi.add(body,WatchUi.action(this,"Desconectar",0xff572020,()->{stop();status.setText("Desconectado");}));
     }
     @Override protected void onStart(){
         super.onStart();visible=true;
@@ -40,7 +41,7 @@ public final class MediaActivity extends Activity {
         adapter=getSystemService(BluetoothManager.class).getAdapter();devices.removeAllViews();
         if(adapter==null||!adapter.isEnabled()){status.setText("Activá Bluetooth");return;}
         for(BluetoothDevice d:adapter.getBondedDevices()){
-            Button b=new Button(this);b.setText(d.getName()==null?"Dispositivo vinculado":d.getName());devices.addView(b);b.setOnClickListener(v->open(d));
+            WatchUi.add(devices,WatchUi.action(this,d.getName()==null?"Dispositivo vinculado":d.getName(),WatchUi.CARD,()->open(d)));
         }
     }
     private void open(BluetoothDevice d){
@@ -82,7 +83,7 @@ public final class MediaActivity extends Activity {
             else status.setText("Control no conectado");
         }
     };
-    private void refresh(){for(Button b:keys)b.setEnabled(visible&&registered&&connected&&!busy);}
+    private void refresh(){for(Button b:keys){boolean enabled=visible&&registered&&connected&&!busy;b.setEnabled(enabled);b.setAlpha(enabled?1f:.4f);}}
     private void send(MediaReport.Button key){
         if(!visible||!connected||!registered||busy||hid==null||recipient==null)return;
         try{

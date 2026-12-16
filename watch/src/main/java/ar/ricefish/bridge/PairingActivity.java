@@ -23,11 +23,11 @@ public final class PairingActivity extends Activity {
         @Override public void onStartFailure(int error){if(active){active=false;status.setText("Publicidad no disponible: "+error);}}
     };
     @Override public void onCreate(Bundle state){
-        super.onCreate(state);LinearLayout body=new LinearLayout(this);body.setOrientation(1);body.setPadding(16,16,16,16);setContentView(body);
-        status=new TextView(this);status.setText("Vinculación experimental");body.addView(status);
-        Button start=new Button(this);start.setText("Buscar iPhone (60 s)");body.addView(start);start.setOnClickListener(v->request());
-        Button settings=new Button(this);settings.setText("Ajustes Bluetooth");body.addView(settings);
-        settings.setOnClickListener(v->startActivity(new Intent(Settings.ACTION_BLUETOOTH_SETTINGS)));
+        super.onCreate(state);LinearLayout body=new LinearLayout(this);body.setOrientation(1);body.setPadding(WatchUi.dp(this,14),WatchUi.dp(this,8),WatchUi.dp(this,14),WatchUi.dp(this,14));ScrollView scroll=new ScrollView(this);scroll.addView(body);setContentView(scroll);
+        body.addView(WatchUi.heading(this,"Bluetooth"));
+        status=WatchUi.text(this,"Vinculación experimental",13,WatchUi.MUTED);WatchUi.add(body,status);
+        WatchUi.add(body,WatchUi.action(this,"Buscar iPhone (60 s)",0xff145c9e,this::request));
+        WatchUi.add(body,WatchUi.action(this,"Ajustes Bluetooth",WatchUi.CARD,()->{try{startActivity(new Intent(Settings.ACTION_BLUETOOTH_SETTINGS));}catch(android.content.ActivityNotFoundException ex){status.setText("Ajustes no disponibles");}}));
     }
     private void request(){
         if(Build.VERSION.SDK_INT<29){status.setText("Requiere Android 10 o superior");return;}
