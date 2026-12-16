@@ -23,6 +23,11 @@ jobs:
           mkdir -p research-report
           python3 -m tools.research_stock firmware/stock.zip > research-report/stock.json
           python3 -c 'import json; assert json.load(open("research-report/stock.json"))["signature"]["verified_against_catalog_pin"]'
+      - name: Inspect kernel and AVB headers
+        continue-on-error: true
+        run: |
+          python3 -m tools.inspect_boot_chain firmware/stock.zip > research-report/boot-chain.json
+          cat research-report/boot-chain.json
       - name: Reconstruct research copies of real partitions
         run: |
           python3 -m tools.reconstruct_lab firmware/stock.zip --fingerprint 'Mobvoi/ricefish/ricefish:11/RMKB.240228.004/239:user/release-keys' --output firmware/lab-images > research-report/reconstruction.json
@@ -34,6 +39,10 @@ jobs:
             test -f "$image"
             dumpe2fs -h "$image" > "research-report/$part-superblock.txt" 2>&1
             debugfs -R 'ls -l /' "$image" > "research-report/$part-root.txt" 2>&1
+            if [[ "$part" == vendor ]]; then
+              debugfs -R 'ls -l /lib/modules' "$image" > research-report/vendor-modules.txt 2>&1
+              debugfs -R 'ls -l /etc/vintf' "$image" > research-report/vendor-vintf.txt 2>&1
+            fi
             e2fsck -fn "$image" > "research-report/$part-fsck.txt" 2>&1
           done
       - name: Prepare Android SDK
