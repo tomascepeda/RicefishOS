@@ -1,7 +1,8 @@
-# RicefishOS — 0.23.0-dev
+# RicefishOS — 0.24.0-dev
 Experimental stock-based firmware project for TicWatch E3 (ricefish). **Not a flashable ROM.** No proprietary firmware distributed.
 
-## New in 0.23
+## New in 0.24
+- Native travel suite: translation with downloadable on-device models and offline phrases; private ticket images/QR; multicurrency expenses and budget; Open-Meteo forecast and AQI; magnetic compass and GPS hotel marker; itinerary; user-configured emergency card; unit conversion; jet lag schedule comparison; tips and bill splitting; Travel Mode quick links and dual time. See [travel suite](docs/travel-suite.md). No payment functionality.
 - Pin one queried flight leg to the Ricefish digital face and dashboard, cached departure countdown with age indication, optional bounded WorkManager flight change monitoring and private notifications. Requires configured flight gateway. Not an independently selectable Wear OS complication slot; no exact-time or guaranteed real-time alerts.
 - Native flight status app with IATA flight-number and local departure-date search, multiple legs, schedule/revised times, departure delay, terminal/gate, manual refresh and local favorites. Includes a private AeroDataBox gateway implementation; credentials and HTTPS deployment required, no live provider access verified. See [flight tracker](docs/flight-tracker.md).
 - Native decimal calculator, dual world clock with searchable IANA zones and local saved choices, and 24-currency converter with daily HTTPS reference rates and offline cache. Calculator uses sequential operations; percentages divide the current operand by 100. Exchange rates are indicative and not Argentina-specific blue/MEP/card quotes. No amounts sent to provider. See [native tools](docs/native-tools.md).
