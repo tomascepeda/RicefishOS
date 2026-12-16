@@ -18,6 +18,8 @@ public final class HealthBatchActivity extends Activity {
     static final UUID SESSION=UUID.fromString("fa3b9d32-9d91-4e25-a841-1937db2baf40");
     static final UUID RECEIPT=UUID.fromString("fa3b9d33-9d91-4e25-a841-1937db2baf40");
     private HealthBatch batch;
+    private HealthReceipts receipts;
+    private Set<String> historyIds=Collections.emptySet();
     private final Handler main=new Handler(Looper.getMainLooper());
     private BluetoothManager manager;private BluetoothGattServer server;private BluetoothLeAdvertiser advertiser;
     private AdvertiseCallback advertising;private BluetoothDevice recipient;private byte[] payload;
@@ -29,8 +31,9 @@ public final class HealthBatchActivity extends Activity {
         manager=getSystemService(BluetoothManager.class);
         LinearLayout body=new LinearLayout(this);body.setOrientation(1);body.setPadding(WatchUi.dp(this,14),WatchUi.dp(this,8),WatchUi.dp(this,14),WatchUi.dp(this,14));ScrollView scroll=new ScrollView(this);scroll.addView(body);setContentView(scroll);
         body.addView(WatchUi.heading(this,"Sincronizar Salud"));
-        status=WatchUi.text(this,"Compartí los últimos 10 registros guardados con un iPhone vinculado. No se borran del reloj.",13,WatchUi.MUTED);WatchUi.add(body,status);
+        status=WatchUi.text(this,"Compartí hasta 10 registros sin confirmar de un iPhone vinculado. No se borran del reloj.",13,WatchUi.MUTED);WatchUi.add(body,status);
         WatchUi.add(body,WatchUi.action(this,"Cancelar envío",0xff572020,()->stop("Cancelado")));
+        WatchUi.add(body,WatchUi.action(this,"Restablecer confirmaciones",WatchUi.CARD,()->new android.app.AlertDialog.Builder(this).setMessage("¿Volver a ofrecer todos los registros? Los originales no se borran.").setNegativeButton("Cancelar",null).setPositiveButton("Restablecer",(dialog,w)->{stop("Confirmaciones restablecidas");getSharedPreferences("health_receipts",MODE_PRIVATE).edit().clear().apply();}).show()));
         devices=new LinearLayout(this);devices.setOrientation(1);body.addView(devices);
         if(Build.VERSION.SDK_INT>=31&&(checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT)!=PackageManager.PERMISSION_GRANTED||checkSelfPermission(Manifest.permission.BLUETOOTH_ADVERTISE)!=PackageManager.PERMISSION_GRANTED)){
             requestPermissions(new String[]{Manifest.permission.BLUETOOTH_CONNECT,Manifest.permission.BLUETOOTH_ADVERTISE},8);
@@ -43,19 +46,21 @@ public final class HealthBatchActivity extends Activity {
         devices.removeAllViews();BluetoothAdapter a=manager.getAdapter();
         if(a==null||!a.isEnabled()){status.setText("Activá Bluetooth");return;}
         for(BluetoothDevice d:a.getBondedDevices()){
-            WatchUi.add(devices,WatchUi.action(this,d.getName()==null?"Dispositivo vinculado":d.getName(),WatchUi.CARD,()->new android.app.AlertDialog.Builder(this).setMessage("¿Compartir hasta 10 registros recientes de salud con este teléfono?").setNegativeButton("Cancelar",null).setPositiveButton("Compartir",(dialog,w)->share(d)).show()));
+            WatchUi.add(devices,WatchUi.action(this,d.getName()==null?"Dispositivo vinculado":d.getName(),WatchUi.CARD,()->new android.app.AlertDialog.Builder(this).setMessage("¿Compartir hasta 10 registros de salud pendientes con este teléfono?").setNegativeButton("Cancelar",null).setPositiveButton("Compartir",(dialog,w)->share(d)).show()));
         }
     }
     private void share(BluetoothDevice d){
         stop("Preparando…");
         try{
-            HealthHistory history=new HealthHistory(this);
+            if(d.getBondState()!=BluetoothDevice.BOND_BONDED){stop("El iPhone debe estar vinculado");return;}
+            receipts=new HealthReceipts(this,d.getAddress());Set<String> sent=receipts.sent();
+            HealthHistory history=new HealthHistory(this);var records=history.list();Collections.reverse(records);historyIds=new HashSet<>();for(var row:records)historyIds.add(row.getString("id"));
             ArrayList<HealthBatch.Item> items=new ArrayList<>();
-            for(org.json.JSONObject row:history.list()){
+            for(org.json.JSONObject row:records){
                 if(items.size()>=10)break;
-                String id=row.getString("id");items.add(new HealthBatch.Item(UUID.fromString(id),history.read(id)));
+                String id=row.getString("id");if(sent.contains(id))continue;items.add(new HealthBatch.Item(UUID.fromString(id),history.read(id)));
             }
-            if(items.isEmpty()){stop("No hay registros para compartir");return;}
+            if(items.isEmpty()){stop("No hay registros pendientes para este teléfono");return;}
             batch=new HealthBatch(items);payload=batch.current();
         }catch(Exception ex){stop("No se pudo preparar el historial");return;}
         try{
@@ -103,7 +108,9 @@ public final class HealthBatchActivity extends Activity {
             byte[] copy=value==null?null:value.clone();main.post(()->{
                 if(token!=generation||server==null)return;
                 try{
+                    UUID current=batch==null?null:batch.currentId();
                     boolean ok=d.equals(recipient)&&d.getBondState()==BluetoothDevice.BOND_BONDED&&RECEIPT.equals(c.getUuid())&&!prepared&&response&&offset==0&&batch!=null&&batch.advance(copy);
+                    if(ok&&current!=null&&receipts!=null)receipts.confirm(current.toString(),historyIds);
                     if(response)server.sendResponse(d,request,ok?BluetoothGatt.GATT_SUCCESS:BluetoothGatt.GATT_FAILURE,0,null);
                     if(ok){payload=batch.current();status.setText(batch.remaining()==0?"Lote confirmado por iPhone":"Pendientes en lote: "+batch.remaining());}
                 }catch(SecurityException e){stop("Permiso revocado");}
@@ -114,7 +121,7 @@ public final class HealthBatchActivity extends Activity {
         ++generation;main.removeCallbacks(timeout);
         if(advertiser!=null&&advertising!=null)try{advertiser.stopAdvertising(advertising);}catch(SecurityException ignored){}
         if(server!=null)try{server.close();}catch(SecurityException ignored){}
-        advertiser=null;advertising=null;server=null;recipient=null;payload=null;batch=null;status.setText(why);
+        advertiser=null;advertising=null;server=null;recipient=null;payload=null;batch=null;receipts=null;historyIds=Collections.emptySet();status.setText(why);
     }
     @Override protected void onStop(){stop("Envío cancelado al salir");super.onStop();}
 }

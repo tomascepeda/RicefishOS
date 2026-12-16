@@ -57,7 +57,8 @@ public final class DailyHealthService extends Service implements SensorEventList
         try{
             if(e.sensor.getType()==Sensor.TYPE_STEP_COUNTER){
                 if(Build.VERSION.SDK_INT>=29&&checkSelfPermission(Manifest.permission.ACTIVITY_RECOGNITION)!=PackageManager.PERMISSION_GRANTED){finish("Permiso revocado");return;}
-                DailyCounter.Delta d=counter.accept(e.values[0],stamp,wall,date);store.steps(date,d.steps(),wall/1000,d.gap());
+                float raw=e.values[0];if(!Float.isFinite(raw)||raw<0||raw>100000000||raw!=(long)raw)return;
+                DailyCounter.Delta d=counter.accept(raw,stamp,wall,date);store.steps(date,d.steps(),wall/1000,d.gap());
                 if(hints&&now-stamp<90000&&movement.accept(d,now))hint();
             }else if(e.sensor.getType()==Sensor.TYPE_HEART_RATE&&pulseWindow&&stamp>=pulseStart&&now-stamp<=30000&&checkSelfPermission(Manifest.permission.BODY_SENSORS)==PackageManager.PERMISSION_GRANTED){
                 float bpm=e.values[0];if(Float.isFinite(bpm)&&bpm>=20&&bpm<=250){store.pulse(date,Math.round(bpm),wall/1000);handler.removeCallbacks(endPulse);endPulse.run();}

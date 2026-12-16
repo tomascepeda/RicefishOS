@@ -35,7 +35,7 @@ public final class PlatformHealthActivity extends TravelScreen {
     private void operate(int mode){
         if(busy)return;busy=true;
         SharedPreferences p=prefs(this);boolean wantSleep=sleep.isChecked(),wantFall=fall.isChecked(),wantSteps=steps.isChecked(),wantPulse=pulse.isChecked(),wantHints=hints.isChecked(),wantRestore=restore.isChecked();
-        if(mode==2)p.edit().putBoolean("enabled",false).putBoolean("restore",false).remove("open").apply();
+        if(mode==2){p.edit().putBoolean("enabled",false).putBoolean("restore",false).remove("open").apply();androidx.work.WorkManager.getInstance(this).cancelUniqueWork("restore-platform-health");}
         status.setText("Consultando servicio…");Context app=getApplicationContext();
         executor.execute(()->{
             String message;

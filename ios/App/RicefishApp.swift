@@ -56,7 +56,7 @@ struct ContentView: View {
                     Text(status).font(.footnote)
                 }
                 Section("Sincronizar historial") {
-                    Text("Importa hasta diez registros recientes aprobados en el reloj. Los originales se conservan y los identificadores de sincronización evitan duplicados de RicefishOS. No se sincroniza con la app cerrada.").font(.caption)
+                    Text("Importa hasta diez registros pendientes aprobados en el reloj. Los originales se conservan y los identificadores de sincronización evitan duplicados de RicefishOS. No se sincroniza con la app cerrada.").font(.caption)
                     Button("Autorizar y buscar reloj") { autoSaveRequested=false;autoSaveNext=false;transfer.stop();music.stop();batch.prepare() }.disabled(saving || batch.preparing || batch.active)
                     ForEach(batch.watches){watch in Button(watch.name){batch.connect(watch)}}
                     Text(batch.status).font(.footnote)

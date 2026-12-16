@@ -9,6 +9,7 @@ public final class HealthBatch {
         if(input.isEmpty()||input.size()>10||input.stream().map(Item::id).distinct().count()!=input.size())throw new IllegalArgumentException();
         items=new ArrayList<>(input);
     }
+    public UUID currentId(){return index<items.size()?items.get(index).id():null;}
     public byte[] current(){return index<items.size()?items.get(index).data():new byte[0];}
     public boolean advance(byte[] receipt){
         if(index>=items.size()||receipt==null||receipt.length!=16)return false;

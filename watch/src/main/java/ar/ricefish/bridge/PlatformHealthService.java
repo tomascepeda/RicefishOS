@@ -53,5 +53,5 @@ public final class PlatformHealthService extends PassiveListenerService {
         PendingIntent open=PendingIntent.getActivity(this,83,new Intent(this,EmergencyActivity.class),PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
         try{nm.notify(83,new Notification.Builder(this,"possible_fall").setSmallIcon(android.R.drawable.ic_dialog_alert).setContentTitle("Posible caída detectada").setContentText("Si necesitás ayuda, abrí Emergencias. No se llamó a nadie.").setVisibility(Notification.VISIBILITY_PRIVATE).setContentIntent(open).setAutoCancel(true).build());}catch(RuntimeException ignored){}
     }
-    @Override public void onPermissionLost(){PlatformHealthActivity.prefs(this).edit().putBoolean("enabled",false).remove("open").apply();}
+    @Override public void onPermissionLost(){PlatformHealthActivity.prefs(this).edit().putBoolean("enabled",false).putBoolean("restore",false).remove("open").apply();}
 }
