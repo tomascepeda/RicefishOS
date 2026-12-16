@@ -11,6 +11,8 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+      - name: Install firmware test dependencies
+        run: python3 -m pip install -r requirements-firmware.txt
       - run: bash tools/test.sh
       - name: Install Android SDK components
         shell: bash
