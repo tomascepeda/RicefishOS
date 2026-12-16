@@ -13,3 +13,6 @@ ios/.build/
 ios/RicefishCompanion.xcodeproj/
 ios/DerivedData/
 step-session.json
+
+device-report.json
+firmware-plan.json
