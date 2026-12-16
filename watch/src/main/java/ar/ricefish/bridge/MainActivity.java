@@ -48,12 +48,13 @@ public final class MainActivity extends Activity {
         alerts.setOnCheckedChangeListener((v,on)->{if(bridge!=null)bridge.setAlerts(on);});
         preview=new Switch(this);preview.setText("Texto privado (solo aquí)");styleSwitch(preview);WatchUi.add(body,preview);
         preview.setOnCheckedChangeListener((v,on)->{if(bridge!=null)bridge.setPreview(on);});
-        callActions=new Switch(this);callActions.setText("Acciones de llamadas (solo aquí)");styleSwitch(callActions);WatchUi.add(body,callActions);
+        callActions=new Switch(this);callActions.setText("Acciones de iPhone (solo aquí)");styleSwitch(callActions);WatchUi.add(body,callActions);
         callActions.setOnCheckedChangeListener((v,on)->{if(bridge!=null)bridge.setCallActions(on);});
-        WatchUi.add(body,WatchUi.text(this,"Las acciones dependen de iOS. El audio sigue en el teléfono o su salida habitual.",11,WatchUi.MUTED));
+        WatchUi.add(body,WatchUi.text(this,"Acciones según las etiquetas de iOS; no permite redactar respuestas libres.",11,WatchUi.MUTED));
         WatchUi.add(body,WatchUi.action(this,"Reconectar iPhone recordado",WatchUi.CARD,this::resumePhone));
         WatchUi.add(body,WatchUi.action(this,"Desconectar",0xff572020,()->{if(bridge!=null){bridge.forget();bridge.stopSession();}preview.setChecked(false);callActions.setChecked(false);background.setChecked(false);alerts.setChecked(false);}));
         WatchUi.add(body,WatchUi.action(this,"Vincular / Bluetooth",WatchUi.CARD,()->startActivity(new Intent(this,PairingActivity.class))));
+        WatchUi.add(body,WatchUi.action(this,"Audio de llamadas",WatchUi.CARD,()->startActivity(new Intent(this,CallAudioActivity.class))));
         devices=new LinearLayout(this);devices.setOrientation(1);body.addView(devices);
     }
     private void resumePhone(){
@@ -66,7 +67,7 @@ public final class MainActivity extends Activity {
         if(values.equals(lastCalls)&&calls.getChildCount()>0)return;
         lastCalls=new java.util.ArrayList<>(values);calls.removeAllViews();
         for(BridgeService.CallCard card:values){
-            WatchUi.add(calls,WatchUi.heading(this,"Llamada entrante"));
+            WatchUi.add(calls,WatchUi.heading(this,Ancs.category(card.category())));
             if(!card.positive().isEmpty())WatchUi.add(calls,WatchUi.action(this,card.positive(),0xff216b38,()->confirmCall(card,0,card.positive())));
             if(!card.negative().isEmpty())WatchUi.add(calls,WatchUi.action(this,card.negative(),0xff8b2626,()->confirmCall(card,1,card.negative())));
         }

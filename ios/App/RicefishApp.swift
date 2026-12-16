@@ -8,6 +8,7 @@ import UniformTypeIdentifiers
 struct ContentView: View {
     @StateObject private var transfer=StepTransfer()
     @StateObject private var music=MusicShare()
+    @StateObject private var batch=BatchHealthSync()
     @State private var session: HealthRecord?
     @State private var importing=false
     @State private var phoneTools=false
@@ -23,13 +24,13 @@ struct ContentView: View {
                 Section("Actividad") {
                     Toggle("Guardar próxima sesión de solo pasos automáticamente",isOn:$autoSaveNext).disabled(saving)
                     Text("Solo pasos, una sesión, con el iPhone abierto. Pulso y entrenamientos requieren confirmación.").font(.caption)
-                    Button("Buscar reloj por Bluetooth") { autoSaveRequested=false;music.stop();transfer.scan() }.disabled(saving)
+                    Button("Buscar reloj por Bluetooth") { autoSaveRequested=false;batch.stop();music.stop();transfer.scan() }.disabled(saving)
                     ForEach(transfer.watches) { watch in
                         Button(watch.name) { autoSaveRequested=autoSaveNext;autoSaveNext=false;transfer.connect(watch) }.disabled(saving)
                     }
                     Text(transfer.status).font(.footnote)
                     Button("Cancelar búsqueda") { autoSaveRequested=false;autoSaveNext=false;transfer.stop() }
-                    Button("Importar sesión JSON") { autoSaveRequested=false;transfer.stop();importing=true }.disabled(saving)
+                    Button("Importar sesión JSON") { autoSaveRequested=false;batch.stop();transfer.stop();importing=true }.disabled(saving)
                     if let s=session {
                         switch s {
                         case .steps(let steps):
@@ -50,15 +51,22 @@ struct ContentView: View {
                     }
                     Text(status).font(.footnote)
                 }
+                Section("Sincronizar historial") {
+                    Text("Importa hasta diez registros recientes aprobados en el reloj. Los originales se conservan y los identificadores de sincronización evitan duplicados de RicefishOS. No se sincroniza con la app cerrada.").font(.caption)
+                    Button("Autorizar y buscar reloj") { autoSaveRequested=false;autoSaveNext=false;transfer.stop();music.stop();batch.prepare() }.disabled(saving || batch.preparing || batch.active)
+                    ForEach(batch.watches){watch in Button(watch.name){batch.connect(watch)}}
+                    Text(batch.status).font(.footnote)
+                    Button("Detener sincronización"){batch.stop()}
+                }
                 Section("Música") {
                     Text("Comparte la pista actual de Apple Music con el reloj. No incluye Spotify ni otras apps.").font(.caption)
-                    Button("Compartir música") { autoSaveRequested=false;transfer.stop();music.prepare() }.disabled(saving)
+                    Button("Compartir música") { autoSaveRequested=false;batch.stop();transfer.stop();music.prepare() }.disabled(saving)
                     ForEach(music.watches) { watch in Button(watch.name) { music.send(watch) } }
                     Text(music.status).font(.footnote)
                     Button("Cancelar música") { music.stop() }
                 }
                 Section("Herramientas iPhone") {
-                    Button("Abrir herramientas") { autoSaveRequested=false;autoSaveNext=false;transfer.stop();music.stop();phoneTools=true }.disabled(saving)
+                    Button("Abrir herramientas") { autoSaveRequested=false;autoSaveNext=false;batch.stop();transfer.stop();music.stop();phoneTools=true }.disabled(saving)
                     Text("Buscar teléfono, cámara y compartir contactos o eventos seleccionados.").font(.caption)
                 }
                 Section("Privacidad") {
@@ -73,9 +81,9 @@ struct ContentView: View {
                 if shouldSave { Task { await save(value) } }
             }
         }.onChange(of:scenePhase) { phase in
-            if phase == .background { music.stop() }
+            if phase == .background { music.stop();batch.stop() }
             if phase != .active { autoSaveRequested=false;autoSaveNext=false;transfer.stop() }
-        }.onDisappear { autoSaveRequested=false;transfer.stop();music.stop() }.fileImporter(isPresented:$importing,allowedContentTypes:[.json]) { result in
+        }.onDisappear { autoSaveRequested=false;transfer.stop();music.stop();batch.stop() }.fileImporter(isPresented:$importing,allowedContentTypes:[.json]) { result in
             session=nil
             do {
                 let url=try result.get()
@@ -97,37 +105,7 @@ struct ContentView: View {
         saving=true;defer {saving=false}
         do {
             guard HKHealthStore.isHealthDataAvailable() else {status="HealthKit no disponible.";return}
-            var objects=[HKObject]()
-            var types=Set<HKSampleType>()
-            switch record {
-            case .steps(let s):
-                try s.validate()
-                guard let type=HKQuantityType.quantityType(forIdentifier:.stepCount) else {return}
-                let start=Date(timeIntervalSince1970:Double(s.start)),end=Date(timeIntervalSince1970:Double(s.end))
-                let metadata:[String:Any]=[HKMetadataKeySyncIdentifier:s.id.uuidString,HKMetadataKeySyncVersion:1]
-                objects.append(HKQuantitySample(type:type,quantity:HKQuantity(unit:.count(),doubleValue:Double(s.steps)),start:start,end:end,metadata:metadata))
-                types.insert(type)
-                if let kind=s.workout {
-                    let activity:HKWorkoutActivityType=kind == "walking" ? .walking : kind == "running" ? .running : .other
-                    let distance=s.distanceMeters.map { HKQuantity(unit:.meter(),doubleValue:Double($0)) }
-                    let workout=HKWorkout(activityType:activity,start:start,end:end,duration:Double(s.duration),totalEnergyBurned:nil,totalDistance:distance,metadata:[HKMetadataKeySyncIdentifier:s.id.uuidString+"-workout",HKMetadataKeySyncVersion:1])
-                    objects.append(workout);types.insert(HKObjectType.workoutType())
-                    if let distance=distance,let distanceType=HKQuantityType.quantityType(forIdentifier:.distanceWalkingRunning) {
-                        objects.append(HKQuantitySample(type:distanceType,quantity:distance,start:start,end:end,metadata:[HKMetadataKeySyncIdentifier:s.id.uuidString+"-distance",HKMetadataKeySyncVersion:1]))
-                        types.insert(distanceType)
-                    }
-                }
-            case .heart(let s):
-                try s.validate()
-                guard let type=HKQuantityType.quantityType(forIdentifier:.heartRate) else {return}
-                let time=Date(timeIntervalSince1970:Double(s.time))
-                let unit=HKUnit.count().unitDivided(by:HKUnit.minute())
-                objects.append(HKQuantitySample(type:type,quantity:HKQuantity(unit:unit,doubleValue:Double(s.bpm)),start:time,end:time,metadata:[HKMetadataKeySyncIdentifier:s.id.uuidString,HKMetadataKeySyncVersion:1]))
-                types.insert(type)
-            }
-            try await store.requestAuthorization(toShare:types,read:[])
-            guard types.allSatisfy({store.authorizationStatus(for:$0) == .sharingAuthorized}) else {status="Permiso de escritura no concedido.";return}
-            try await store.save(objects)
+            try await HealthWriter.write(record,store:store,requestPermission:true)
             session=nil;status="Registro guardado en Apple Salud."
         } catch {status="No se pudo guardar el registro. Revisá los permisos."}
     }
