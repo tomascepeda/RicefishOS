@@ -45,10 +45,10 @@ public final class StepTransferActivity extends Activity {
     private void share(BluetoothDevice d){
         stop("Preparando…");
         File f=new File(getFilesDir(),"step-session.json");
-        if(!f.isFile()||f.length()<1||f.length()>4096){status.setText("Primero exportá una sesión de pasos.");return;}
+        if(!f.isFile()||f.length()<1||f.length()>512){status.setText("Primero exportá una sesión de pasos.");return;}
         try(InputStream in=new FileInputStream(f)){
             ByteArrayOutputStream out=new ByteArrayOutputStream();byte[] buf=new byte[256];int n;
-            while((n=in.read(buf))!=-1){out.write(buf,0,n);if(out.size()>4096)throw new IOException("size");}
+            while((n=in.read(buf))!=-1){out.write(buf,0,n);if(out.size()>512)throw new IOException("size");}
             payload=out.toByteArray();
         }catch(IOException e){stop("No se pudo leer la sesión");return;}
         try{
