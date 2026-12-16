@@ -152,7 +152,7 @@ public final class BridgeService extends Service {
                 Ancs.Event e=Ancs.parse(value);
                 if(e.type()==2){active.remove(e.uid());queue.remove(e.uid());if(active.isEmpty())clearAlert();}
                 else if(e.type()==0||e.type()==1){
-                    active.put(e.uid(),Ancs.category(e.category()));
+                    active.put(e.uid(),NotificationPolicy.incomingCall(e.category())?"Llamada entrante":NotificationPolicy.missedCall(e.category())?"Llamada perdida":Ancs.category(e.category()));
                     if(e.type()==0&&(e.flags()&4)==0&&ready)alert();
                     if(preview&&!blocked&&queue.size()<30)queue.add(e.uid());
                 }
