@@ -39,12 +39,16 @@ final class PinnedFlight {
     static synchronized boolean enableAlerts(Context c){
         JSONObject row=read(c);if(row==null)return false;
         long now=Instant.now().getEpochSecond();
-        if(row.optLong("departure")<=now||row.optLong("departure")>now+86400)return false;
+        if(row.optLong("departure")<=now||row.optLong("departure")>now+86400||now-row.optLong("fetched")>MAX_CACHE)return false;
         try{row.put("alertsUntil",Math.min(now+86400,row.optLong("departure")+7200));prefs(c).edit().putString("record",row.toString()).apply();FlightAlerts.schedule(c);return true;}catch(JSONException e){return false;}
     }
     static synchronized void stopAlerts(Context c){
         JSONObject row=read(c);if(row!=null)try{row.put("alertsUntil",0);prefs(c).edit().putString("record",row.toString()).apply();}catch(JSONException ignored){}
         FlightAlerts.cancel(c);
+    }
+    static synchronized void expire(Context c,JSONObject old){
+        JSONObject current=read(c);
+        if(current!=null&&old!=null&&current.optString("id").equals(old.optString("id"))&&current.optLong("alertsUntil")==old.optLong("alertsUntil")&&current.optLong("alertsUntil")<=Instant.now().getEpochSecond())stopAlerts(c);
     }
     static synchronized boolean update(Context c,JSONObject old,JSONObject next){
         JSONObject current=read(c);long now=Instant.now().getEpochSecond();
