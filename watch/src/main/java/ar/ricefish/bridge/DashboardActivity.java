@@ -102,13 +102,44 @@ public final class DashboardActivity extends Activity {
             new App("Enviar pasos",WatchGlyph.Kind.SHARE,WatchUi.BLUE,()->open(StepTransferActivity.class)),
             new App("Reloj",WatchGlyph.Kind.FACE,0xff434348,this::showFace),
             new App("Bluetooth",WatchGlyph.Kind.LINK,WatchUi.BLUE,()->open(PairingActivity.class)),
-            new App("Ajustes",WatchGlyph.Kind.SETTINGS,0xff68686e,()->settings(Settings.ACTION_SETTINGS)),
+            new App("Ajustes",WatchGlyph.Kind.SETTINGS,0xff68686e,this::showSettings),
             new App("Esferas",WatchGlyph.Kind.FACE,WatchUi.ORANGE,this::showFacePicker)));
         HoneycombGridView grid=new HoneycombGridView(this);
         for(App app:apps)grid.addIcon(app.name(),new WatchGlyph(app.kind(),Color.WHITE),app.color(),app.click());
+        Intent query=new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER);
+        List<ResolveInfo> installed=new ArrayList<>(getPackageManager().queryIntentActivities(query,0));
+        installed.sort(new ResolveInfo.DisplayNameComparator(getPackageManager()));
+        int added=0;
+        for(ResolveInfo info:installed){
+            if(info.activityInfo.packageName.equals(getPackageName()))continue;
+            if(added++>=16)break;
+            grid.addIcon(info.loadLabel(getPackageManager()).toString(),info.loadIcon(getPackageManager()),WatchUi.CARD,()->launchInstalled(info));
+        }
         body.addView(grid,new LinearLayout.LayoutParams(-1,dp(210)));
         WatchUi.add(body,WatchUi.action(this,"Todas las apps",WatchUi.CARD,this::showInstalled));
         WatchUi.add(body,WatchUi.action(this,"Volver al reloj",WatchUi.CARD,this::showFace));
+    }
+    private void launchInstalled(ResolveInfo info){
+        try{
+            startActivity(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).setClassName(info.activityInfo.packageName,info.activityInfo.name));
+        }catch(ActivityNotFoundException|SecurityException ex){Toast.makeText(this,"App no disponible",Toast.LENGTH_SHORT).show();}
+    }
+    private void settingRow(String name,String subtitle,WatchGlyph.Kind glyph,Runnable action){
+        LinearLayout row=new LinearLayout(this);row.setGravity(Gravity.CENTER_VERTICAL);row.setPadding(dp(10),dp(10),dp(10),dp(10));row.setBackground(WatchUi.ripple(this,WatchUi.CARD,16));
+        ImageView icon=new ImageView(this);icon.setImageDrawable(new WatchGlyph(glyph,WatchUi.BLUE));row.addView(icon,new LinearLayout.LayoutParams(dp(25),dp(25)));
+        LinearLayout labels=new LinearLayout(this);labels.setOrientation(1);LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,-2,1);lp.leftMargin=dp(8);row.addView(labels,lp);
+        labels.addView(WatchUi.text(this,name,14,WatchUi.INK));labels.addView(WatchUi.text(this,subtitle,11,WatchUi.MUTED));
+        row.addView(WatchUi.text(this,"›",22,WatchUi.MUTED));row.setContentDescription(name+", "+subtitle);row.setFocusable(true);row.setOnClickListener(v->action.run());WatchUi.add(body,row);
+    }
+    private void showSettings(){
+        reset("settings");body.addView(WatchUi.heading(this,"Ajustes"));
+        settingRow("Esferas","Personalizar",WatchGlyph.Kind.FACE,this::showFacePicker);
+        settingRow("Bluetooth","Ajustes del reloj",WatchGlyph.Kind.LINK,()->settings(Settings.ACTION_BLUETOOTH_SETTINGS));
+        settingRow("Wi-Fi","Ajustes del reloj",WatchGlyph.Kind.WIFI,()->settings(Settings.ACTION_WIFI_SETTINGS));
+        settingRow("Pantalla","Brillo",WatchGlyph.Kind.SUN,()->settings(Settings.ACTION_DISPLAY_SETTINGS));
+        settingRow("Notificaciones","iPhone y privacidad",WatchGlyph.Kind.BELL,()->open(MainActivity.class));
+        settingRow("General","Ajustes de Wear OS",WatchGlyph.Kind.SETTINGS,()->settings(Settings.ACTION_SETTINGS));
+        WatchUi.add(body,WatchUi.action(this,"Volver",WatchUi.CARD,this::showApps));
     }
     private void showInstalled(){
         reset("installed");body.addView(WatchUi.heading(this,"Aplicaciones"));
@@ -162,5 +193,5 @@ public final class DashboardActivity extends Activity {
         }
         return super.dispatchTouchEvent(e);
     }
-    @Override public void onBackPressed(){if(screen.equals("installed"))showApps();else if(!screen.equals("face"))showFace();else super.onBackPressed();}
+    @Override public void onBackPressed(){if(screen.equals("installed"))showApps();else if(screen.equals("settings"))showApps();else if(!screen.equals("face"))showFace();else super.onBackPressed();}
 }
