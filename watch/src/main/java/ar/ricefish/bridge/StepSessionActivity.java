@@ -66,14 +66,14 @@ public final class StepSessionActivity extends Activity implements SensorEventLi
         if(!measuring||baseline<0||last<=baseline)return;
         long duration=(SystemClock.elapsedRealtime()-startElapsed)/1000;
         if(duration<1||duration>3600){cancel("Duración inválida.");return;}
-        AtomicFile file=new AtomicFile(new File(getFilesDir(),"step-session.json"));FileOutputStream out=null;
+        AtomicFile file=new AtomicFile(new File(getFilesDir(),"step-session.json"));FileOutputStream out=null;boolean historySaved=false;
         try{
             JSONObject json=new JSONObject().put("id",UUID.randomUUID().toString()).put("steps",last-baseline).put("start",startEpoch).put("end",startEpoch+duration);
             if(!workoutKind.isEmpty())json.put("workout",workoutKind);
-            new HealthHistory(this).save(json);
+            new HealthHistory(this).save(json);historySaved=true;
             out=file.startWrite();out.write(json.toString().getBytes(StandardCharsets.UTF_8));file.finishWrite(out);out=null;
             cancel("Sesión guardada en Historial. Podés compartirla.");
-        }catch(Exception ex){if(out!=null)file.failWrite(out);cancel("No se pudo exportar.");}
+        }catch(Exception ex){if(out!=null)file.failWrite(out);cancel(historySaved?"Guardado en Historial; exportación rápida no disponible.":"No se pudo guardar. Revisá el espacio del historial.");}
     }
     private void cancel(String reason){
         measuring=false;manager.unregisterListener(this);handler.removeCallbacks(expiry);baseline=-1;last=-1;
