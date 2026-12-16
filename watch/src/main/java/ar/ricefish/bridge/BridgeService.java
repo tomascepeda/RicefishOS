@@ -53,6 +53,7 @@ public final class BridgeService extends Service {
     }
     public String state(){return state;}
     public String events(){return visible?String.join("\n\n",active.values()):"";}
+    public java.util.List<String> notificationCards(){return visible?new java.util.ArrayList<>(active.values()):java.util.Collections.emptyList();}
     public boolean isBackground(){return background;}
     public boolean isAlerts(){return alerts;}
     public void setAlerts(boolean enabled){alerts=enabled;if(!enabled)clearAlert();}
