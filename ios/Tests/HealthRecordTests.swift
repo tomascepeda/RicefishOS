@@ -18,6 +18,12 @@ final class HealthRecordTests:XCTestCase {
         let missingType=StepSession(id:UUID(),steps:100,start:100,end:160,distanceMeters:80)
         XCTAssertThrowsError(try HealthRecord.decode(JSONEncoder().encode(missingType)))
     }
+    func testEstimatedEnergy()throws {
+        let good=StepSession(id:UUID(),steps:100,start:100,end:160,workout:"walking",estimatedActiveKcal:4,energyMethod:"met2024-reference-v1")
+        XCTAssertEqual(try HealthRecord.decode(JSONEncoder().encode(good)),.steps(good))
+        let bad=StepSession(id:UUID(),steps:100,start:100,end:160,workout:"walking",estimatedActiveKcal:4)
+        XCTAssertThrowsError(try HealthRecord.decode(JSONEncoder().encode(bad)))
+    }
     func testPausedWorkout()throws {
         let good=StepSession(id:UUID(),steps:100,start:100,end:160,workout:"walking",distanceMeters:80,activeSeconds:40,heartSamples:3,heartAverage:120,heartMin:100,heartMax:140)
         XCTAssertEqual(try HealthRecord.decode(JSONEncoder().encode(good)),.steps(good))
