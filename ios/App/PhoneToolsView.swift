@@ -9,7 +9,8 @@ struct PhoneToolsView:View {
     @Environment(\.scenePhase) private var phase
     @Environment(\.dismiss) private var dismiss
     @State private var picking=false
-    @State private var contactName="",contactPhone=""
+    @State private var contactName=""
+    @State private var contactPhone=""
     @State private var events=[CalendarItem]()
     @State private var calendarStatus="Elegí qué evento compartir."
     @State private var calendarGeneration=0

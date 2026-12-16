@@ -32,6 +32,8 @@
             <intent-filter><action android:name="android.service.wallpaper.WallpaperService"/><category android:name="com.google.android.wearable.watchface.category.WATCH_FACE"/></intent-filter>
         </service>
         <service android:name=".PlatformHealthService" android:exported="true" android:permission="com.google.android.wearable.healthservices.permission.PASSIVE_DATA_BINDING"/>
+        <activity android:name=".SmartStackActivity" android:exported="false"/>
+        <activity android:name=".FocusActivity" android:exported="false"/>
         <activity android:name=".PlatformHealthActivity" android:exported="false"/>
         <activity android:name=".TimedWorkoutActivity" android:exported="false"/>
         <activity android:name=".StressCheckActivity" android:exported="false"/>

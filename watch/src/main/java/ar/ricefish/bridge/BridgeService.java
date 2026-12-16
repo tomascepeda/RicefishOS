@@ -102,7 +102,7 @@ public final class BridgeService extends Service {
     public void setAlerts(boolean enabled){alerts=enabled;if(!enabled)clearAlert();}
     private void clearAlert(){getSystemService(NotificationManager.class).cancel(43);}
     private void alert(){
-        if(!alerts||!background||visible)return;
+        if(!alerts||!background||visible||FocusMode.active(this))return;
         PendingIntent open=PendingIntent.getActivity(this,0,new Intent(this,MainActivity.class),PendingIntent.FLAG_IMMUTABLE|PendingIntent.FLAG_UPDATE_CURRENT);
         Notification n=new Notification.Builder(this,ALERT_CHANNEL).setSmallIcon(android.R.drawable.ic_dialog_info)
             .setContentTitle("iPhone").setContentText("Nueva notificación").setContentIntent(open)

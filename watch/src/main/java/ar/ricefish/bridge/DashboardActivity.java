@@ -50,8 +50,8 @@ public final class DashboardActivity extends Activity {
     }
     private void updateBattery(){if(flightLabel!=null){String label=PinnedFlight.label(this,java.time.Instant.now().getEpochSecond());flightLabel.setText(label);flightLabel.setVisibility(label.isEmpty()?View.GONE:View.VISIBLE);}if(battery!=null||batteryRing!=null){int p=batteryPercent();if(battery!=null)battery.setText(p<0?"—":p+"%");if(batteryRing!=null)batteryRing.setProgress(p,100,"%",WatchUi.GREEN);}}
     private void open(Class<?> type){
-        String label=type==DailyHealthActivity.class?"Salud diaria":type==SleepDiaryActivity.class?"Sueño":type==HealthSensorsActivity.class?"Sensores de salud":type==AmsActivity.class?"Música en vivo":type==PhoneToolsActivity.class?"Herramientas iPhone":type==TravelModeActivity.class?"Modo viaje":type==TranslateActivity.class?"Traductor":type==TicketsActivity.class?"Tarjetero":type==ExpensesActivity.class?"Gastos":type==TravelWeatherActivity.class?"Clima":type==CompassActivity.class?"Brújula":type==ItineraryActivity.class?"Itinerario":type==EmergencyActivity.class?"Emergencias":type==UnitsActivity.class?"Unidades":type==JetLagActivity.class?"Jet lag":type==TipsActivity.class?"Propinas":type==FlightActivity.class?"Vuelos":type==CalculatorActivity.class?"Calculadora":type==WorldClockActivity.class?"Reloj mundial":type==CurrencyActivity.class?"Divisas":type==NativeAppsActivity.class?"Apps de Wear OS":type==MainActivity.class?"Notificaciones":type==MediaActivity.class?"En reproducción":type==StepSessionActivity.class?"Actividad":type==StepTransferActivity.class?"Compartir":type==PairingActivity.class?"Bluetooth":type==ActivityStatsActivity.class?"Estadísticas":type==HealthHistoryActivity.class?"Historial":type==HeartRateActivity.class?"Frecuencia cardíaca":type==ClockToolsActivity.class?"Reloj":type==FlashlightActivity.class?"Linterna":"Esferas";
-        WatchGlyph.Kind kind=type==DailyHealthActivity.class?WatchGlyph.Kind.HEART:type==SleepDiaryActivity.class?WatchGlyph.Kind.MOON:type==HealthSensorsActivity.class?WatchGlyph.Kind.HEART:type==AmsActivity.class?WatchGlyph.Kind.MUSIC:type==PhoneToolsActivity.class?WatchGlyph.Kind.PHONE:type==TravelModeActivity.class?WatchGlyph.Kind.WORLD:type==TranslateActivity.class?WatchGlyph.Kind.LANGUAGE:type==TicketsActivity.class?WatchGlyph.Kind.TICKET:type==ExpensesActivity.class?WatchGlyph.Kind.CURRENCY:type==TravelWeatherActivity.class?WatchGlyph.Kind.WEATHER:type==CompassActivity.class?WatchGlyph.Kind.COMPASS:type==ItineraryActivity.class?WatchGlyph.Kind.CALENDAR:type==EmergencyActivity.class?WatchGlyph.Kind.HEART:type==UnitsActivity.class?WatchGlyph.Kind.RULER:type==JetLagActivity.class?WatchGlyph.Kind.MOON:type==TipsActivity.class?WatchGlyph.Kind.CALCULATOR:type==FlightActivity.class?WatchGlyph.Kind.FLIGHT:type==CalculatorActivity.class?WatchGlyph.Kind.CALCULATOR:type==WorldClockActivity.class?WatchGlyph.Kind.WORLD:type==CurrencyActivity.class?WatchGlyph.Kind.CURRENCY:type==NativeAppsActivity.class?WatchGlyph.Kind.APPS:type==MainActivity.class?WatchGlyph.Kind.BELL:type==MediaActivity.class?WatchGlyph.Kind.MUSIC:type==StepSessionActivity.class?WatchGlyph.Kind.STEPS:type==StepTransferActivity.class?WatchGlyph.Kind.SHARE:type==PairingActivity.class?WatchGlyph.Kind.LINK:type==ActivityStatsActivity.class?WatchGlyph.Kind.STEPS:type==HealthHistoryActivity.class?WatchGlyph.Kind.STEPS:type==HeartRateActivity.class?WatchGlyph.Kind.HEART:type==FlashlightActivity.class?WatchGlyph.Kind.SUN:WatchGlyph.Kind.FACE;
+        String label=type==SmartStackActivity.class?"Widgets":type==FocusActivity.class?"Concentración":type==PlatformHealthActivity.class?"Salud del sistema":type==TimedWorkoutActivity.class?"Ciclismo y fuerza":type==StressCheckActivity.class?"Bienestar":type==DailyHealthActivity.class?"Salud diaria":type==SleepDiaryActivity.class?"Sueño":type==HealthSensorsActivity.class?"Sensores de salud":type==AmsActivity.class?"Música en vivo":type==PhoneToolsActivity.class?"Herramientas iPhone":type==TravelModeActivity.class?"Modo viaje":type==TranslateActivity.class?"Traductor":type==TicketsActivity.class?"Tarjetero":type==ExpensesActivity.class?"Gastos":type==TravelWeatherActivity.class?"Clima":type==CompassActivity.class?"Brújula":type==ItineraryActivity.class?"Itinerario":type==EmergencyActivity.class?"Emergencias":type==UnitsActivity.class?"Unidades":type==JetLagActivity.class?"Jet lag":type==TipsActivity.class?"Propinas":type==FlightActivity.class?"Vuelos":type==CalculatorActivity.class?"Calculadora":type==WorldClockActivity.class?"Reloj mundial":type==CurrencyActivity.class?"Divisas":type==NativeAppsActivity.class?"Apps de Wear OS":type==MainActivity.class?"Notificaciones":type==MediaActivity.class?"En reproducción":type==StepSessionActivity.class?"Actividad":type==StepTransferActivity.class?"Compartir":type==PairingActivity.class?"Bluetooth":type==ActivityStatsActivity.class?"Estadísticas":type==HealthHistoryActivity.class?"Historial":type==HeartRateActivity.class?"Frecuencia cardíaca":type==ClockToolsActivity.class?"Reloj":type==FlashlightActivity.class?"Linterna":"Esferas";
+        WatchGlyph.Kind kind=type==SmartStackActivity.class?WatchGlyph.Kind.APPS:type==FocusActivity.class?WatchGlyph.Kind.MOON:type==PlatformHealthActivity.class?WatchGlyph.Kind.HEART:type==TimedWorkoutActivity.class?WatchGlyph.Kind.STEPS:type==StressCheckActivity.class?WatchGlyph.Kind.HEART:type==DailyHealthActivity.class?WatchGlyph.Kind.HEART:type==SleepDiaryActivity.class?WatchGlyph.Kind.MOON:type==HealthSensorsActivity.class?WatchGlyph.Kind.HEART:type==AmsActivity.class?WatchGlyph.Kind.MUSIC:type==PhoneToolsActivity.class?WatchGlyph.Kind.PHONE:type==TravelModeActivity.class?WatchGlyph.Kind.WORLD:type==TranslateActivity.class?WatchGlyph.Kind.LANGUAGE:type==TicketsActivity.class?WatchGlyph.Kind.TICKET:type==ExpensesActivity.class?WatchGlyph.Kind.CURRENCY:type==TravelWeatherActivity.class?WatchGlyph.Kind.WEATHER:type==CompassActivity.class?WatchGlyph.Kind.COMPASS:type==ItineraryActivity.class?WatchGlyph.Kind.CALENDAR:type==EmergencyActivity.class?WatchGlyph.Kind.HEART:type==UnitsActivity.class?WatchGlyph.Kind.RULER:type==JetLagActivity.class?WatchGlyph.Kind.MOON:type==TipsActivity.class?WatchGlyph.Kind.CALCULATOR:type==FlightActivity.class?WatchGlyph.Kind.FLIGHT:type==CalculatorActivity.class?WatchGlyph.Kind.CALCULATOR:type==WorldClockActivity.class?WatchGlyph.Kind.WORLD:type==CurrencyActivity.class?WatchGlyph.Kind.CURRENCY:type==NativeAppsActivity.class?WatchGlyph.Kind.APPS:type==MainActivity.class?WatchGlyph.Kind.BELL:type==MediaActivity.class?WatchGlyph.Kind.MUSIC:type==StepSessionActivity.class?WatchGlyph.Kind.STEPS:type==StepTransferActivity.class?WatchGlyph.Kind.SHARE:type==PairingActivity.class?WatchGlyph.Kind.LINK:type==ActivityStatsActivity.class?WatchGlyph.Kind.STEPS:type==HealthHistoryActivity.class?WatchGlyph.Kind.STEPS:type==HeartRateActivity.class?WatchGlyph.Kind.HEART:type==FlashlightActivity.class?WatchGlyph.Kind.SUN:WatchGlyph.Kind.FACE;
         remember(label,kind,()->open(type));startActivity(new Intent(this,type));
     }
     private void remember(String label,WatchGlyph.Kind glyph,Runnable action){
@@ -89,7 +89,8 @@ public final class DashboardActivity extends Activity {
         tile(row,"Actividad",WatchGlyph.Kind.STEPS,0xff20382a,()->open(StepSessionActivity.class),44);
         tile(row,"Aplicaciones",WatchGlyph.Kind.APPS,0xff35353a,this::showApps,44);
         tile(row,"Notificaciones",WatchGlyph.Kind.BELL,0xff35353a,()->open(MainActivity.class),44);
-        TextView hint=center("↓ avisos · ↑ control · → recientes",11,WatchUi.MUTED);WatchUi.add(body,hint);
+        TextView hint=center("↓ avisos · ↑ control · → recientes · ← widgets",11,WatchUi.MUTED);WatchUi.add(body,hint);
+        WatchUi.add(body,WatchUi.action(this,"Widgets",WatchUi.CARD,()->open(SmartStackActivity.class)));
         clock.setOnLongClickListener(v->{showFacePicker();return true;});
         WatchUi.add(body,WatchUi.action(this,"Cambiar esfera",WatchUi.CARD,this::showFacePicker));
     }
@@ -105,6 +106,11 @@ public final class DashboardActivity extends Activity {
     }
     private List<App> catalog(){
         ArrayList<App> apps=new ArrayList<>(Arrays.asList(
+            internal("smart_stack","Widgets",WatchGlyph.Kind.APPS,WatchUi.BLUE,()->open(SmartStackActivity.class)),
+            internal("focus","Concentración",WatchGlyph.Kind.MOON,0xff343c89,()->open(FocusActivity.class)),
+            internal("platform_health","Salud del sistema",WatchGlyph.Kind.HEART,WatchUi.RED,()->open(PlatformHealthActivity.class)),
+            internal("timed_workout","Ciclismo y fuerza",WatchGlyph.Kind.STEPS,WatchUi.GREEN,()->open(TimedWorkoutActivity.class)),
+            internal("wellbeing","Bienestar",WatchGlyph.Kind.HEART,0xff8054ce,()->open(StressCheckActivity.class)),
             internal("daily_health","Salud diaria",WatchGlyph.Kind.HEART,WatchUi.RED,()->open(DailyHealthActivity.class)),
             internal("sleep","Sueño",WatchGlyph.Kind.MOON,0xff343c89,()->open(SleepDiaryActivity.class)),
             internal("health_sensors","Sensores de salud",WatchGlyph.Kind.HEART,WatchUi.BLUE,()->open(HealthSensorsActivity.class)),
@@ -189,7 +195,19 @@ public final class DashboardActivity extends Activity {
             WatchUi.add(body,WatchUi.action(this,"Todas las apps",WatchUi.CARD,()->showEdit(null)));
         }else{
             Set<String> fav=appPrefs.favorites();
-            for(App a:apps)WatchUi.add(body,WatchUi.action(this,(order.indexOf(a.id())+1)+". "+a.name()+(fav.contains(a.id())?" ★":""),WatchUi.CARD,()->showEdit(a.id())));
+            WatchUi.add(body,center("Mantené pulsada una fila y arrastrala sobre otra para moverla.",11,WatchUi.MUTED));
+            for(App a:apps){
+                Button row=WatchUi.action(this,(order.indexOf(a.id())+1)+". "+a.name()+(fav.contains(a.id())?" ★":""),WatchUi.CARD,()->showEdit(a.id()));
+                row.setOnLongClickListener(v->v.startDragAndDrop(ClipData.newPlainText("Ricefish order",""),new View.DragShadowBuilder(v),a.id(),0));
+                row.setOnDragListener((v,event)->{
+                    if(event.getAction()==DragEvent.ACTION_DRAG_STARTED)return event.getLocalState() instanceof String&&order.contains(event.getLocalState());
+                    if(event.getAction()==DragEvent.ACTION_DROP&&event.getLocalState() instanceof String source&&order.contains(source)){
+                        ArrayList<String> reordered=new ArrayList<>(order);int target=reordered.indexOf(a.id());reordered.remove(source);reordered.add(Math.min(target,reordered.size()),source);appPrefs.saveOrder(reordered);handler.post(()->showEdit(null));return true;
+                    }
+                    return true;
+                });
+                WatchUi.add(body,row);
+            }
             WatchUi.add(body,WatchUi.action(this,"Restablecer organización",0xff572020,()->new android.app.AlertDialog.Builder(this).setMessage("¿Restablecer orden y favoritos?").setNegativeButton("Cancelar",null).setPositiveButton("Restablecer",(d,w)->{appPrefs.reset();showApps();}).show()));
         }
         WatchUi.add(body,WatchUi.action(this,"Listo",WatchUi.CARD,this::showApps));
@@ -264,6 +282,7 @@ public final class DashboardActivity extends Activity {
         tile(row,"No molestar",WatchGlyph.Kind.BELL,0xff35353a,()->settings("android.settings.ZEN_MODE_SETTINGS"),48);
         WatchUi.add(body,center(ConnectivityStatus.wifi(this)+"\n"+ConnectivityStatus.bluetooth(this),11,WatchUi.MUTED));
         WatchUi.add(body,WatchUi.action(this,"Linterna",WatchUi.CARD,()->open(FlashlightActivity.class)));
+        WatchUi.add(body,WatchUi.action(this,"Concentración",WatchUi.CARD,()->open(FocusActivity.class)));
         WatchUi.add(body,WatchUi.action(this,"Ahorro de batería",WatchUi.CARD,()->settings(Settings.ACTION_BATTERY_SAVER_SETTINGS)));
         WatchUi.add(body,WatchUi.action(this,"Volver",WatchUi.CARD,this::showFace));
     }
@@ -284,6 +303,7 @@ public final class DashboardActivity extends Activity {
                 MotionEvent cancel=MotionEvent.obtain(e);cancel.setAction(MotionEvent.ACTION_CANCEL);super.dispatchTouchEvent(cancel);cancel.recycle();
                 if(dy>0)open(MainActivity.class);else showControls();return true;
             }
+            if(dx<-dp(65)&&-dx>Math.abs(dy)*1.6f){MotionEvent cancel=MotionEvent.obtain(e);cancel.setAction(MotionEvent.ACTION_CANCEL);super.dispatchTouchEvent(cancel);cancel.recycle();open(SmartStackActivity.class);return true;}
             if(dx>dp(65)&&dx>Math.abs(dy)*1.6f){
                 MotionEvent cancel=MotionEvent.obtain(e);cancel.setAction(MotionEvent.ACTION_CANCEL);super.dispatchTouchEvent(cancel);cancel.recycle();showDock();return true;
             }

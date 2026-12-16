@@ -37,7 +37,9 @@ class RicefishFaceService : WatchFaceService() {
                 paint.style = Paint.Style.FILL
                 paint.textAlign = Paint.Align.CENTER
                 paint.typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-                paint.color = if (ambient) Color.WHITE else FacePreferences.accent(this@RicefishFaceService)
+                val night = FacePreferences.prefs(this@RicefishFaceService).getBoolean("night",false)
+                val primary = if(night) 0xffaa2222.toInt() else Color.WHITE
+                paint.color = if (ambient) primary else if(night) primary else FacePreferences.accent(this@RicefishFaceService)
                 paint.textSize = w * .072f
                 if (FacePreferences.analog(this@RicefishFaceService)) {
                     val radius = minOf(w,h)*.40f
@@ -52,24 +54,24 @@ class RicefishFaceService : WatchFaceService() {
                         paint.color=color;paint.strokeWidth=width
                         canvas.drawLine(x,y,x+(Math.sin(angle)*length).toFloat(),y-(Math.cos(angle)*length).toFloat(),paint)
                     }
-                    hand((zonedDateTime.hour%12+zonedDateTime.minute/60.0)/12,radius*.56f,w*.025f,Color.WHITE)
-                    hand(zonedDateTime.minute/60.0,radius*.82f,w*.017f,Color.WHITE)
+                    hand((zonedDateTime.hour%12+zonedDateTime.minute/60.0)/12,radius*.56f,w*.025f,primary)
+                    hand(zonedDateTime.minute/60.0,radius*.82f,w*.017f,primary)
                     if(!ambient && FacePreferences.seconds(this@RicefishFaceService)) hand(zonedDateTime.second/60.0,radius*.9f,w*.006f,FacePreferences.accent(this@RicefishFaceService))
                     return
                 }
                 if(FacePreferences.date(this@RicefishFaceService)) canvas.drawText(zonedDateTime.format(DateTimeFormatter.ofPattern("EEE d MMM", Locale.getDefault())), x, y-h*.16f, paint)
-                paint.color = Color.WHITE
+                paint.color = primary
                 paint.textSize = w*.24f
                 val pattern = if (DateFormat.is24HourFormat(this@RicefishFaceService)) "HH:mm" else "h:mm"
                 canvas.drawText(zonedDateTime.format(DateTimeFormatter.ofPattern(pattern)), x, y+h*.075f, paint)
-                val flight = PinnedFlight.label(this@RicefishFaceService, zonedDateTime.toEpochSecond())
+                val flight = if(ambient) "" else FaceWidget.label(this@RicefishFaceService,zonedDateTime)
                 if (!ambient && flight.isNotEmpty()) {
-                    paint.color = 0xff0a84ff.toInt()
+                    paint.color = if(night) primary else 0xff0a84ff.toInt()
                     paint.textSize = w*.045f
                     while (paint.measureText(flight)>w*.80f && paint.textSize>w*.03f) paint.textSize *= .92f
                     canvas.drawText(flight, x, y+h*.25f, paint)
                 } else if (!ambient && FacePreferences.seconds(this@RicefishFaceService)) {
-                    paint.color = 0xff98989d.toInt()
+                    paint.color = if(night) primary else 0xff98989d.toInt()
                     paint.textSize = w*.065f
                     canvas.drawText(zonedDateTime.format(DateTimeFormatter.ofPattern("ss")), x, y+h*.25f, paint)
                 }
