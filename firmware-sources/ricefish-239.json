@@ -1,0 +1,17 @@
+{
+  "device": "ricefish",
+  "build": "RMKB.240228.004",
+  "incremental": "239",
+  "android": 11,
+  "fingerprint": "Mobvoi/ricefish/ricefish:11/RMKB.240228.004/239:user/release-keys",
+  "ota_type": "BLOCK",
+  "full": true,
+  "approx_size_mb": 757.84,
+  "url": "https://android.googleapis.com/packages/ota-api/package/90efaed5c5decc03c670cd40d63d2df9681f604d.zip",
+  "catalog": "https://otachecker.com/ota/5811/Mobvoi-ricefish-RMKB.240228.004-239-full",
+  "catalog_download": "https://otachecker.com/download/5811/Mobvoi-ricefish-RMKB.240228.004-239-full_OTA.zip",
+  "catalog_certificate_sha256": "fb071680698dc784f0382d557eae5bca169ba6d895a848e59e33d0f50e7e6d1d",
+  "trusted_sha256": null,
+  "trusted_certificate_sha256": null,
+  "downloaded_and_verified": false
+}
