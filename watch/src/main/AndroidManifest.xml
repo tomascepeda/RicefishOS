@@ -8,6 +8,8 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
     <uses-permission android:name="android.permission.ACTIVITY_RECOGNITION"/>
+    <uses-permission android:name="android.permission.BODY_SENSORS"/>
+    <uses-feature android:name="android.hardware.sensor.heartrate" android:required="false"/>
     <queries><intent><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent></queries>
     <application android:label="RicefishOS" android:theme="@style/RicefishTheme" android:allowBackup="false">
         <service android:name=".RicefishFaceService" android:label="@string/ricefish_face_name" android:permission="android.permission.BIND_WALLPAPER" android:exported="true">
@@ -17,6 +19,7 @@
             <intent-filter><action android:name="android.service.wallpaper.WallpaperService"/><category android:name="com.google.android.wearable.watchface.category.WATCH_FACE"/></intent-filter>
         </service>
         <service android:name=".BridgeService" android:exported="false" android:foregroundServiceType="connectedDevice"/>
+        <activity android:name=".HeartRateActivity" android:exported="false"/>
         <activity android:name=".ClockToolsActivity" android:exported="false"/>
         <activity android:name=".FlashlightActivity" android:exported="false"/>
         <activity android:name=".FaceSettingsActivity" android:exported="false"/>
