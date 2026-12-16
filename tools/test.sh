@@ -2,8 +2,9 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 work=$(mktemp -d); trap 'rm -rf "$work"' EXIT
-javac --release 17 -d "$work" watch/src/main/java/ar/ricefish/bridge/Ancs.java tests/AncsTest.java watch/src/main/java/ar/ricefish/bridge/AncsAttributes.java tests/AncsAttributesTest.java watch/src/main/java/ar/ricefish/bridge/MediaReport.java tests/MediaReportTest.java
+javac --release 17 -d "$work" watch/src/main/java/ar/ricefish/bridge/Ancs.java tests/AncsTest.java watch/src/main/java/ar/ricefish/bridge/AncsAttributes.java tests/AncsAttributesTest.java watch/src/main/java/ar/ricefish/bridge/MediaReport.java tests/MediaReportTest.java watch/src/main/java/ar/ricefish/bridge/HoneycombLayout.java tests/HoneycombLayoutTest.java
 java -cp "$work" AncsTest
 java -cp "$work" AncsAttributesTest
 java -cp "$work" MediaReportTest
+java -cp "$work" HoneycombLayoutTest
 python3 -m unittest discover -s tests -p 'test_*.py' -v

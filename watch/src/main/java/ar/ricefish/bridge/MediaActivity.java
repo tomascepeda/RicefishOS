@@ -24,11 +24,22 @@ public final class MediaActivity extends Activity {
         status=WatchUi.text(this,"Elegí el iPhone",13,WatchUi.MUTED);WatchUi.add(body,status);
         devices=new LinearLayout(this);devices.setOrientation(1);body.addView(devices);
         controls=new LinearLayout(this);controls.setOrientation(1);body.addView(controls);
-        String[] labels={"Reproducir / pausar","Siguiente","Anterior","Subir volumen","Bajar volumen"};
-        for(MediaReport.Button key:MediaReport.Button.values()){
-            Button button=WatchUi.action(this,labels[key.ordinal()],key==MediaReport.Button.PLAY_PAUSE?0xff3a3a3e:WatchUi.CARD,()->send(key));button.setEnabled(false);button.setAlpha(.4f);WatchUi.add(controls,button);keys.add(button);
-        }
+        ImageView artwork=new ImageView(this);artwork.setImageDrawable(new WatchGlyph(WatchGlyph.Kind.MUSIC,WatchUi.INK));artwork.setBackground(WatchUi.shape(this,0xff29292d,20));artwork.setPadding(WatchUi.dp(this,16),WatchUi.dp(this,16),WatchUi.dp(this,16),WatchUi.dp(this,16));
+        LinearLayout.LayoutParams cover=new LinearLayout.LayoutParams(WatchUi.dp(this,76),WatchUi.dp(this,76));cover.gravity=android.view.Gravity.CENTER;controls.addView(artwork,cover);artwork.setContentDescription("Control multimedia");
+        TextView detail=WatchUi.text(this,"Control remoto · sin datos de pista",12,WatchUi.MUTED);detail.setGravity(android.view.Gravity.CENTER);WatchUi.add(controls,detail);
+        LinearLayout transport=new LinearLayout(this);transport.setGravity(android.view.Gravity.CENTER);controls.addView(transport);
+        mediaKey(transport,"Anterior","⏮",MediaReport.Button.PREVIOUS,42);
+        mediaKey(transport,"Reproducir / pausar","▶Ⅱ",MediaReport.Button.PLAY_PAUSE,48);
+        mediaKey(transport,"Siguiente","⏭",MediaReport.Button.NEXT,42);
+        LinearLayout volume=new LinearLayout(this);volume.setGravity(android.view.Gravity.CENTER);controls.addView(volume);
+        mediaKey(volume,"Bajar volumen","−",MediaReport.Button.VOLUME_DOWN,44);
+        mediaKey(volume,"Subir volumen","+",MediaReport.Button.VOLUME_UP,44);
         WatchUi.add(body,WatchUi.action(this,"Desconectar",0xff572020,()->{stop();status.setText("Desconectado");}));
+    }
+    private void mediaKey(LinearLayout row,String label,String symbol,MediaReport.Button key,int size){
+        Button b=WatchUi.action(this,symbol,WatchUi.CARD,()->send(key));b.setTextSize(19);b.setContentDescription(label);b.setMinimumWidth(0);b.setMinWidth(0);b.setMinimumHeight(0);b.setPadding(0,0,0,0);
+        b.setBackground(WatchUi.ripple(this,key==MediaReport.Button.PLAY_PAUSE?0xff45454b:WatchUi.CARD,size/2f));
+        LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(WatchUi.dp(this,size),WatchUi.dp(this,size));lp.setMargins(WatchUi.dp(this,2),WatchUi.dp(this,5),WatchUi.dp(this,2),WatchUi.dp(this,5));row.addView(b,lp);b.setEnabled(false);b.setAlpha(.4f);keys.add(b);
     }
     @Override protected void onStart(){
         super.onStart();visible=true;

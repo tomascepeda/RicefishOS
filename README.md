@@ -1,7 +1,8 @@
-# RicefishOS — 0.9.0-dev
+# RicefishOS — 0.10.0-dev
 Experimental stock-based firmware project for TicWatch E3 (ricefish). **Not a flashable ROM.** No proprietary firmware distributed.
 
-## New in 0.9
+## New in 0.10
+- Native 2D pannable app lattice with pinch scaling and focus magnification, accessible buttons, real battery complication, in-session recents dock, animated transitions, session step ring and redesigned media transport. No invented track data or daily activity. Wear OS global home and system overlays remain unchanged.
 - WatchOS-inspired app shell: black background, original circular glyphs, honeycomb-style app grid, control shortcuts, digital clock themes and private notification cards. Uses Android fonts and original vector artwork, not Apple assets. App-level gestures only; not a stock launcher or system watch face replacement. See [UI verification](docs/ui.md).
 - Stock research workflow: download candidate to temporary CI storage, inspect archive and boot headers, verify signature against catalog pin (not independent trust). See [firmware lab](docs/firmware-lab.md).
 - Three custom clock design previews and settings shortcut. Not system watch faces.
