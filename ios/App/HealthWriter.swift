@@ -23,6 +23,17 @@ enum HealthWriter {
                         types.insert(distanceType)
                     }
                 }
+            case .interval(let s):
+                try s.validate()
+                let start=Date(timeIntervalSince1970:Double(s.start)),end=Date(timeIntervalSince1970:Double(s.end))
+                let metadata:[String:Any]=[HKMetadataKeySyncIdentifier:s.id.uuidString,HKMetadataKeySyncVersion:1]
+                if s.kind=="sleep"{
+                    guard let type=HKCategoryType.categoryType(forIdentifier:.sleepAnalysis) else{throw StepSession.ValidationError.invalidSession}
+                    objects.append(HKCategorySample(type:type,value:HKCategoryValueSleepAnalysis.asleepUnspecified.rawValue,start:start,end:end,metadata:metadata));types.insert(type)
+                }else{
+                    let activity:HKWorkoutActivityType=s.workout=="cycling" ? .cycling : .traditionalStrengthTraining
+                    objects.append(HKWorkout(activityType:activity,start:start,end:end,duration:Double(s.duration),totalEnergyBurned:nil,totalDistance:nil,metadata:metadata));types.insert(HKObjectType.workoutType())
+                }
             case .heart(let s):
                 try s.validate()
                 guard let type=HKQuantityType.quantityType(forIdentifier:.heartRate) else {throw StepSession.ValidationError.invalidSession}
@@ -39,6 +50,7 @@ enum HealthWriter {
         for identifier:HKQuantityTypeIdentifier in [.stepCount,.heartRate,.distanceWalkingRunning]{
             if let type=HKQuantityType.quantityType(forIdentifier:identifier){result.insert(type)}
         }
+        if let sleep=HKCategoryType.categoryType(forIdentifier:.sleepAnalysis){result.insert(sleep)}
         return result
     }
     static func write(_ record:HealthRecord,store:HKHealthStore,requestPermission:Bool)async throws{

@@ -41,6 +41,10 @@ struct ContentView: View {
                             if let kcal=steps.estimatedActiveKcal { Text("Energía activa estimada: \(kcal) kcal").font(.caption); Text("Estimación de referencia, no se escribe como energía en Apple Salud.").font(.caption) }
                             if let distance=steps.distanceMeters { Text(String(format:"Distancia GPS: %.2f km",Double(distance)/1000)) }
                             if let kind=steps.workout { Text(kind == "walking" ? "Caminata" : kind == "running" ? "Carrera" : "Otro entrenamiento") }
+                        case .interval(let interval):
+                            Text(interval.kind=="sleep" ? "Sueño estimado por Wear OS" : interval.workout=="cycling" ? "Ciclismo" : "Fuerza")
+                            Text(Date(timeIntervalSince1970:Double(interval.start)),style:.date)
+                            Text("Duración: \(interval.duration/60) min")
                         case .heart(let reading):
                             Text("\(reading.bpm) lpm")
                             Text(Date(timeIntervalSince1970:Double(reading.time)),style:.date)

@@ -27,7 +27,7 @@ final class BatchHealthSync:NSObject,ObservableObject,CBCentralManagerDelegate,C
                 try await store.requestAuthorization(toShare:types,read:[])
                 guard generation==g else{return}
                 preparing=false
-                guard UIApplication.shared.applicationState == .active,types.allSatisfy({store.authorizationStatus(for:$0) == .sharingAuthorized}) else{status="Autorizá todos los tipos para el lote y volvé a iniciar.";return}
+                guard UIApplication.shared.applicationState == .active,types.contains(where:{store.authorizationStatus(for:$0) == .sharingAuthorized}) else{status="Autorizá los tipos de registros que quieras importar.";return}
                 active=true;scanning=true;status="Buscando reloj…";central=CBCentralManager(delegate:self,queue:.main);arm(30)
             }catch{if generation==g{fail("No se pudo autorizar Apple Salud.")}}
         }
@@ -78,7 +78,7 @@ final class BatchHealthSync:NSObject,ObservableObject,CBCentralManagerDelegate,C
         do{
             guard count<10,data.count<=512 else{throw StepSession.ValidationError.invalidSession}
             let record=try HealthRecord.decode(data)
-            let id:UUID;switch record{case .steps(let s):id=s.id;case .heart(let s):id=s.id}
+            let id:UUID;switch record{case .steps(let s):id=s.id;case .heart(let s):id=s.id;case .interval(let s):id=s.id}
             guard seen.insert(id).inserted else{throw StepSession.ValidationError.invalidSession}
             let g=generation;status="Guardando registro "+String(count+1)+"…";arm(40)
             Task { @MainActor in

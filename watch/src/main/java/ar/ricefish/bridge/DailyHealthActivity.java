@@ -21,10 +21,22 @@ public final class DailyHealthActivity extends TravelScreen {
         action("Salud del sistema · sueño y caídas",()->open(PlatformHealthActivity.class));
         action("Ciclismo y fuerza",()->open(TimedWorkoutActivity.class));
         action("Bienestar",()->open(StressCheckActivity.class));
+        action("Preparar lecturas de pulso para Salud",()->new android.app.AlertDialog.Builder(this).setMessage("Copiar hasta diez lecturas de pulso de hoy al Historial para compartirlas después. Revisá que no coincidan con registros de otra app.").setNegativeButton("Cancelar",null).setPositiveButton("Preparar",(d,w)->preparePulse()).show());
         action("Sueño · registro",()->open(SleepDiaryActivity.class));
         action("Sensores / SpO₂",()->open(HealthSensorsActivity.class));
         action("Borrar historial diario",()->new android.app.AlertDialog.Builder(this).setMessage("¿Detener seguimiento y borrar pasos y pulso diarios?").setNegativeButton("Cancelar",null).setPositiveButton("Borrar",(d,w)->{stopService(new Intent(this,DailyHealthService.class));store.clear();render();}).show());
-        text("Cobertura parcial: no cuenta pasos anteriores al inicio ni garantiza medición con el reloj suspendido. No es monitor médico. El pulso diario no se exporta aún.",11,WatchUi.MUTED);
+        text("Cobertura parcial: no cuenta pasos anteriores al inicio ni garantiza medición con el reloj suspendido. No es monitor médico. Podés preparar lecturas de pulso para compartir; no se exporta el total diario de pasos por riesgo de solapamiento.",11,WatchUi.MUTED);
+    }
+    private void preparePulse(){
+        JSONArray samples=store.day(LocalDate.now().toString()).optJSONArray("pulse");if(samples==null){error("Sin lecturas");return;}
+        int count=0;
+        for(int i=samples.length()-1;i>=0&&count<10;i--){JSONObject row=samples.optJSONObject(i);if(row==null)continue;
+            long time=row.optLong("time",-1);int bpm=row.optInt("bpm",-1);if(time<=0||bpm<20||bpm>250)continue;
+            try{String id=java.util.UUID.nameUUIDFromBytes(("daily-pulse:"+time).getBytes(java.nio.charset.StandardCharsets.UTF_8)).toString();
+                new HealthHistory(this).save(new JSONObject().put("id",id).put("kind","heart").put("time",time).put("bpm",bpm));count++;
+            }catch(Exception e){break;}
+        }
+        error(count+" lecturas preparadas en Historial");
     }
     private void request(){
         if(DailyHealthService.live){error("Ya hay una sesión activa");return;}
