@@ -25,10 +25,11 @@ public final class StepSessionActivity extends Activity implements SensorEventLi
     @Override public void onCreate(Bundle b){
         super.onCreate(b);manager=getSystemService(SensorManager.class);
         counter=manager.getDefaultSensor(Sensor.TYPE_STEP_COUNTER);
-        LinearLayout layout=new LinearLayout(this);layout.setOrientation(1);layout.setPadding(18,18,18,18);setContentView(layout);
-        status=new TextView(this);status.setText(counter==null?"Sensor de pasos no disponible":"Iniciá una sesión de hasta una hora.");layout.addView(status);
-        start=new Button(this);start.setText("Iniciar");start.setEnabled(counter!=null);layout.addView(start);start.setOnClickListener(v->request());
-        finish=new Button(this);finish.setText("Finalizar y exportar");finish.setEnabled(false);layout.addView(finish);finish.setOnClickListener(v->export());
+        LinearLayout layout=new LinearLayout(this);layout.setOrientation(1);layout.setPadding(WatchUi.dp(this,14),WatchUi.dp(this,8),WatchUi.dp(this,14),WatchUi.dp(this,14));ScrollView scroll=new ScrollView(this);scroll.addView(layout);setContentView(scroll);
+        layout.addView(WatchUi.heading(this,"Actividad"));
+        status=WatchUi.text(this,counter==null?"Sensor de pasos no disponible":"Iniciá una sesión de hasta una hora.",16,WatchUi.GREEN);status.setGravity(android.view.Gravity.CENTER);WatchUi.add(layout,status);
+        start=WatchUi.action(this,"Iniciar",0xff23683a,this::request);start.setEnabled(counter!=null);WatchUi.add(layout,start);
+        finish=WatchUi.action(this,"Finalizar y exportar",WatchUi.CARD,this::export);finish.setEnabled(false);WatchUi.add(layout,finish);
     }
     private void request(){
         if(Build.VERSION.SDK_INT>=29&&checkSelfPermission(Manifest.permission.ACTIVITY_RECOGNITION)!=PackageManager.PERMISSION_GRANTED){
