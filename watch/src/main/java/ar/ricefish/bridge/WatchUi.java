@@ -29,7 +29,7 @@ final class WatchUi {
     static Button action(Context c,String value,int color,Runnable action){
         Button b=new Button(c);b.setText(value);b.setTextColor(INK);b.setTextSize(13);b.setAllCaps(false);
         b.setGravity(Gravity.CENTER);b.setMinHeight(0);b.setMinimumHeight(dp(c,44));b.setPadding(dp(c,8),dp(c,8),dp(c,8),dp(c,8));
-        b.setBackground(ripple(c,color,22));b.setOnClickListener(v->action.run());return b;
+        b.setBackground(ripple(c,color,22));b.setOnClickListener(v->{v.performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY);action.run();});return b;
     }
     static void add(LinearLayout parent,android.view.View child){
         LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.bottomMargin=dp(parent.getContext(),6);parent.addView(child,p);
