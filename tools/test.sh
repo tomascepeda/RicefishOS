@@ -2,11 +2,12 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 work=$(mktemp -d); trap 'rm -rf "$work"' EXIT
-javac --release 17 -d "$work" watch/src/main/java/ar/ricefish/bridge/Ancs.java tests/AncsTest.java watch/src/main/java/ar/ricefish/bridge/AncsAttributes.java tests/AncsAttributesTest.java watch/src/main/java/ar/ricefish/bridge/MediaReport.java tests/MediaReportTest.java watch/src/main/java/ar/ricefish/bridge/HoneycombLayout.java tests/HoneycombLayoutTest.java watch/src/main/java/ar/ricefish/bridge/MediaFrames.java tests/MediaFramesTest.java watch/src/main/java/ar/ricefish/bridge/ClockMath.java tests/ClockMathTest.java
+javac --release 17 -d "$work" watch/src/main/java/ar/ricefish/bridge/Ancs.java tests/AncsTest.java watch/src/main/java/ar/ricefish/bridge/AncsAttributes.java tests/AncsAttributesTest.java watch/src/main/java/ar/ricefish/bridge/MediaReport.java tests/MediaReportTest.java watch/src/main/java/ar/ricefish/bridge/HoneycombLayout.java tests/HoneycombLayoutTest.java watch/src/main/java/ar/ricefish/bridge/MediaFrames.java tests/MediaFramesTest.java watch/src/main/java/ar/ricefish/bridge/ClockMath.java tests/ClockMathTest.java watch/src/main/java/ar/ricefish/bridge/NotificationPolicy.java tests/NotificationPolicyTest.java
 java -cp "$work" AncsTest
 java -cp "$work" AncsAttributesTest
 java -cp "$work" MediaReportTest
 java -cp "$work" HoneycombLayoutTest
 java -cp "$work" MediaFramesTest
 java -cp "$work" ClockMathTest
+java -cp "$work" NotificationPolicyTest
 python3 -m unittest discover -s tests -p 'test_*.py' -v
