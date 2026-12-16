@@ -10,16 +10,24 @@ except ImportError:
 MAX_BYTES=1024*1024*1024
 SOURCE=Path(__file__).resolve().parents[1]/"firmware-sources/ricefish-239.json"
 
-def check_url(url):
+def check_url(url, expected_path=None):
     u=urllib.parse.urlsplit(url)
-    if (u.scheme!="https" or u.hostname!="android.googleapis.com" or u.port not in (None,443)
-            or u.username or u.password or u.query or u.fragment
-            or not re.fullmatch(r"/packages/ota-api/package/[a-f0-9]{40}\.zip",u.path)):
-        raise ValueError("Unexpected download URL")
+    initial=expected_path is None
+    host=u.hostname or ""
+    trusted=host=="android.googleapis.com" or (not initial and (
+        host in {"ota.googlezip.net","ota-cache1.googlezip.net","ota-cache3.googlezip.net","redirector.gvt1.com"}
+        or re.fullmatch(r"r{1,2}[0-9]+---sn-[a-z0-9-]+\.gvt1\.com",host)))
+    paths={expected_path,expected_path.replace("/packages/","/packages/data/",1)} if not initial else set()
+    if (u.scheme!="https" or not trusted or u.port not in (None,443)
+            or u.username or u.password or u.fragment or (initial and u.query)
+            or (not initial and u.path not in paths)
+            or not re.fullmatch(r"/packages/(?:data/)?ota-api/package/[a-f0-9]{40}\.zip",u.path)):
+        raise ValueError("Unexpected download URL host or path: "+host+u.path)
 
 class RestrictedRedirect(urllib.request.HTTPRedirectHandler):
+    def __init__(self,path):self.path=path
     def redirect_request(self,req,fp,code,msg,headers,newurl):
-        check_url(newurl)
+        check_url(newurl,self.path)
         return super().redirect_request(req,fp,code,msg,headers,newurl)
 
 def fetch(source,output,expected_hash=None,opener=None):
@@ -29,12 +37,13 @@ def fetch(source,output,expected_hash=None,opener=None):
     if output.exists() or output.is_symlink():raise ValueError("Output already exists")
     check_url(source["url"])
     output.parent.mkdir(parents=True,exist_ok=True)
-    opener=opener or urllib.request.build_opener(RestrictedRedirect())
+    path=urllib.parse.urlsplit(source['url']).path
+    opener=opener or urllib.request.build_opener(RestrictedRedirect(path))
     with tempfile.TemporaryDirectory(prefix=".stock-",dir=output.parent) as directory:
         temp=Path(directory)/"stock.zip"
         h=hashlib.sha256();size=0
         with opener.open(source["url"],timeout=60) as r,temp.open("wb") as f:
-            check_url(r.geturl())
+            check_url(r.geturl(),path)
             while True:
                 chunk=r.read(1024*1024)
                 if not chunk:break

@@ -10,6 +10,7 @@
     <queries><intent><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent></queries>
     <application android:label="RicefishOS" android:theme="@android:style/Theme.Material.NoActionBar" android:allowBackup="false">
         <service android:name=".BridgeService" android:exported="false" android:foregroundServiceType="connectedDevice"/>
+        <activity android:name=".FacePreviewActivity" android:exported="false"/>
         <activity android:name=".PairingActivity" android:exported="false"/>
         <activity android:name=".MediaActivity" android:exported="false"/>
         <activity android:name=".StepTransferActivity" android:exported="false"/>

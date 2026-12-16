@@ -1,7 +1,9 @@
-# RicefishOS — 0.7.0-dev
+# RicefishOS — 0.8.0-dev
 Experimental stock-based firmware project for TicWatch E3 (ricefish). **Not a flashable ROM.** No proprietary firmware distributed.
 
-## New in 0.7
+## New in 0.8
+- Stock research workflow: download candidate to temporary CI storage, inspect archive and boot headers, verify signature against catalog pin (not independent trust). See [firmware lab](docs/firmware-lab.md).
+- Three custom clock design previews and settings shortcut. Not system watch faces.
 - Offline BLOCK OTA reconstruction for explicitly covered new/zero ranges; rejects unsupported operations. See [offline extraction](docs/offline-extraction.md). No real OTA validated yet.
 - Dashboard tiles, date, battery indicator and opt-in generic background notification alerts.
 - Experimental media-only Bluetooth HID remote: play/pause, previous/next and volume, user-selected bonded host, foreground only. Requires HID device profile support on E3 and iOS host acceptance; unverified on hardware. No keyboard or arbitrary HID input.

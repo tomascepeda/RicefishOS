@@ -10,19 +10,24 @@ struct ContentView: View {
     @State private var session: StepSession?
     @State private var importing=false
     @State private var saving=false
+    @State private var autoSaveNext=false
+    @State private var autoSaveRequested=false
+    @Environment(\.scenePhase) private var scenePhase
     @State private var status="Seleccioná una sesión exportada desde el reloj."
     private let store=HKHealthStore()
     var body: some View {
         NavigationStack {
             Form {
                 Section("Actividad") {
-                    Button("Buscar reloj por Bluetooth") { transfer.scan() }.disabled(saving)
+                    Toggle("Guardar próxima sesión BLE automáticamente",isOn:$autoSaveNext).disabled(saving)
+                    Text("Solo una sesión, con el iPhone abierto y tu selección explícita del reloj.").font(.caption)
+                    Button("Buscar reloj por Bluetooth") { autoSaveRequested=false;transfer.scan() }.disabled(saving)
                     ForEach(transfer.watches) { watch in
-                        Button(watch.name) { transfer.connect(watch) }.disabled(saving)
+                        Button(watch.name) { autoSaveRequested=autoSaveNext;autoSaveNext=false;transfer.connect(watch) }.disabled(saving)
                     }
                     Text(transfer.status).font(.footnote)
-                    Button("Cancelar búsqueda") { transfer.stop() }
-                    Button("Importar sesión JSON") { importing=true }.disabled(saving)
+                    Button("Cancelar búsqueda") { autoSaveRequested=false;transfer.stop() }
+                    Button("Importar sesión JSON") { autoSaveRequested=false;transfer.stop();importing=true }.disabled(saving)
                     if let s=session {
                         Text("\(s.steps) pasos")
                         Text(Date(timeIntervalSince1970:Double(s.start)),style:.date)
@@ -37,8 +42,15 @@ struct ContentView: View {
                 }
             }.navigationTitle("RicefishOS")
         }.onReceive(transfer.$received) { value in
-            if let value=value,!saving { session=value;status="Revisá la sesión antes de guardarla." }
-        }.onDisappear { transfer.stop() }.fileImporter(isPresented:$importing,allowedContentTypes:[.json]) { result in
+            if let value=value,!saving {
+                session=value;status="Revisá la sesión antes de guardarla."
+                let shouldSave=autoSaveRequested && scenePhase == .active
+                autoSaveRequested=false
+                if shouldSave { Task { await save(value) } }
+            }
+        }.onChange(of:scenePhase) { phase in
+            if phase != .active { autoSaveRequested=false;autoSaveNext=false;transfer.stop() }
+        }.onDisappear { autoSaveRequested=false;transfer.stop() }.fileImporter(isPresented:$importing,allowedContentTypes:[.json]) { result in
             session=nil
             do {
                 let url=try result.get()
