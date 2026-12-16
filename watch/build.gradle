@@ -2,7 +2,7 @@ plugins { id 'com.android.application'; id 'org.jetbrains.kotlin.android' versio
 android {
     namespace 'ar.ricefish.bridge'
     compileSdk 35
-    defaultConfig { applicationId 'ar.ricefish.bridge'; minSdk 26; targetSdk 32; versionCode 11; versionName '0.11.0-dev' }
+    defaultConfig { applicationId 'ar.ricefish.bridge'; minSdk 26; targetSdk 32; versionCode 12; versionName '0.12.0-dev' }
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
 }
 
