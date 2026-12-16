@@ -36,6 +36,7 @@ struct ContentView: View {
                             Text(Date(timeIntervalSince1970:Double(steps.start)),style:.date)
                             Text("Duración activa: \(steps.duration/60) min")
                             if let avg=steps.heartAverage, let lo=steps.heartMin, let hi=steps.heartMax { Text("Pulso: \(avg) lpm promedio (\(lo)–\(hi))").font(.caption); Text("Resumen del reloj; no se importan muestras de pulso del entrenamiento.").font(.caption) }
+                            if let kcal=steps.estimatedActiveKcal { Text("Energía activa estimada: \(kcal) kcal").font(.caption); Text("Estimación de referencia, no se escribe como energía en Apple Salud.").font(.caption) }
                             if let distance=steps.distanceMeters { Text(String(format:"Distancia GPS: %.2f km",Double(distance)/1000)) }
                             if let kind=steps.workout { Text(kind == "walking" ? "Caminata" : kind == "running" ? "Carrera" : "Otro entrenamiento") }
                         case .heart(let reading):
