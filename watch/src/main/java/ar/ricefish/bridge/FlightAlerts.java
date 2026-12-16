@@ -37,6 +37,9 @@ public final class FlightAlerts extends Worker {
             }
             JSONObject next=exacts==1?exact:exacts==0&&routes==1?route:null;
             if(next==null||isStopped())return Result.success();
+            long scheduled=next.getLong("scheduled");
+            Long revised=next.optBoolean("hasRevisedDeparture")?next.getLong("departure"):null;
+            next.put("departure",FlightCountdown.effectiveDeparture(old.optLong("scheduled"),old.optLong("departure"),scheduled,revised));
             boolean changed=old.optLong("scheduled")!=next.optLong("scheduled")||old.optLong("departure")!=next.optLong("departure")||FlightCountdown.changed(old.optString("status"),next.optString("status"))||FlightCountdown.changed(old.optString("gate"),next.optString("gate"))||FlightCountdown.changed(old.optString("terminal"),next.optString("terminal"));
             synchronized(PinnedFlight.class){if(!isStopped()&&PinnedFlight.update(c,old,next)&&changed)notifyChange(c);}
         }catch(Exception ignored){}

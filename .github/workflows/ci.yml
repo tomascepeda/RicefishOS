@@ -33,6 +33,9 @@ jobs:
         run: |
           version=$(sed -n "s/.*versionName '\([^']*\)'.*/\1/p" watch/build.gradle)
           python3 tools/build_manifest.py watch/build/outputs/apk/debug/watch-debug.apk --version "$version" --commit "$GITHUB_SHA" > watch/build/outputs/apk/debug/build-manifest.json
+          sdk_signer="$ANDROID_HOME/build-tools/35.0.0/apksigner"
+          "$sdk_signer" verify watch/build/outputs/apk/debug/watch-debug.apk
+          python3 -m tools.verify_debug_apk watch/build/outputs/apk/debug/watch-debug.apk watch/build/outputs/apk/debug/build-manifest.json --commit "$GITHUB_SHA"
       - uses: actions/upload-artifact@v4
         with:
           name: ricefish-bridge-debug-not-a-rom
@@ -40,3 +43,37 @@ jobs:
             watch/build/outputs/apk/debug/*.apk
             watch/build/outputs/apk/debug/build-manifest.json
           if-no-files-found: error
+  wear-emulator-smoke:
+    if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
+    needs: test-and-build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: ricefish-bridge-debug-not-a-rom
+          path: artifact
+      - name: Boot Wear OS emulator and open the dashboard
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -c /dev/kvm
+          sudo chown "$(id -u)" /dev/kvm
+          sdk="$ANDROID_HOME"
+          manager=$(find "$sdk/cmdline-tools" -type f -name sdkmanager | sort -V | tail -1)
+          image='system-images;android-34;android-wear;x86_64'
+          "$manager" --sdk_root="$sdk" 'emulator' "$image"
+          printf 'no\n' | "${manager%/*}/avdmanager" create avd --name ricefish-smoke --package "$image" --force
+          export PATH="$sdk/platform-tools:$PATH"
+          "$sdk/emulator/emulator" -avd ricefish-smoke -port 5554 -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect >"$RUNNER_TEMP/ricefish-emulator.log" 2>&1 &
+          emulator_pid=$!
+          trap 'kill "$emulator_pid" 2>/dev/null || true' EXIT
+          if ! timeout 360 bash -c '
+            until [[ "$(adb -s emulator-5554 shell getprop sys.boot_completed 2>/dev/null | tr -d "\r")" == 1 ]]; do sleep 3; done
+          '; then
+            tail -n 60 "$RUNNER_TEMP/ricefish-emulator.log"
+            exit 1
+          fi
+          python3 -m tools.verify_debug_apk artifact/watch-debug.apk artifact/build-manifest.json --commit "$GITHUB_SHA"
+          bash tools/wear_emulator_smoke.sh artifact/watch-debug.apk emulator-5554

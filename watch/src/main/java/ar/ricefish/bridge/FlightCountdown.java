@@ -7,6 +7,11 @@ public final class FlightCountdown {
         try{return OffsetDateTime.parse(value.trim().replace(' ','T')).toInstant();}
         catch(java.time.DateTimeException e){return null;}
     }
+    /** Never infer a cleared delay just because a refresh omitted the revised time. */
+    public static long effectiveDeparture(long previousSchedule,long previousDeparture,long scheduled,Long revised){
+        if(revised!=null)return revised;
+        return previousSchedule==scheduled&&previousDeparture>0?previousDeparture:scheduled;
+    }
     public static String label(long departure,long now,long fetched,String status){
         if("Canceled".equalsIgnoreCase(status)||"Cancelled".equalsIgnoreCase(status))return "Cancelado";
         long diff=departure-now;
