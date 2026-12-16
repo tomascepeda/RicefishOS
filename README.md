@@ -1,7 +1,8 @@
-# RicefishOS — 0.16.0-dev
+# RicefishOS — 0.17.0-dev
 Experimental stock-based firmware project for TicWatch E3 (ricefish). **Not a flashable ROM.** No proprietary firmware distributed.
 
-## New in 0.16
+## New in 0.17
+- Optional GPS for walking/running workouts using foreground location permission, filtered distance, recent segment speed, average speed and average pace, and saved distance in history/HealthKit. Only one coordinate retained in memory; no route files or network upload. GPS gaps, slow movement filtering and sensor/battery behavior require hardware validation.
 - Explicitly started foreground workout service with persistent sensor registration while the activity is closed, notification controls to save/discard, monotonic session timing, automatic expiry and local history/legacy export. No boot restart, background heart-rate or all-day tracking. Screen-off delivery and battery behavior require hardware tests.
 - Today/7-day/30-day saved-record summaries, daily step bars, recorded minutes/workout counts and average of saved pulse readings; local completion-day attribution and UUID deduplication. Monotonic workout elapsed display, isolated foreground health BLE scans and mutually exclusive music/health transfers. No daily background monitoring or estimated calories.
 - Private local history (up to 200 records), explicit heart-rate reading save, user-selected walking/running/other workouts using the existing step-session sensor, per-record encrypted BLE share or JSON import, HealthKit write authorization and sync identifiers. No background monitoring, calories, GPS distance, sleep tracking or guaranteed physical interoperability.

@@ -35,6 +35,7 @@ struct ContentView: View {
                             Text("\(steps.steps) pasos")
                             Text(Date(timeIntervalSince1970:Double(steps.start)),style:.date)
                             Text("Duración: \((steps.end-steps.start)/60) min")
+                            if let distance=steps.distanceMeters { Text(String(format:"Distancia GPS: %.2f km",Double(distance)/1000)) }
                             if let kind=steps.workout { Text(kind == "walking" ? "Caminata" : kind == "running" ? "Carrera" : "Otro entrenamiento") }
                         case .heart(let reading):
                             Text("\(reading.bpm) lpm")
@@ -101,8 +102,13 @@ struct ContentView: View {
                 types.insert(type)
                 if let kind=s.workout {
                     let activity:HKWorkoutActivityType=kind == "walking" ? .walking : kind == "running" ? .running : .other
-                    let workout=HKWorkout(activityType:activity,start:start,end:end,duration:end.timeIntervalSince(start),totalEnergyBurned:nil,totalDistance:nil,metadata:[HKMetadataKeySyncIdentifier:s.id.uuidString+"-workout",HKMetadataKeySyncVersion:1])
+                    let distance=s.distanceMeters.map { HKQuantity(unit:.meter(),doubleValue:Double($0)) }
+                    let workout=HKWorkout(activityType:activity,start:start,end:end,duration:end.timeIntervalSince(start),totalEnergyBurned:nil,totalDistance:distance,metadata:[HKMetadataKeySyncIdentifier:s.id.uuidString+"-workout",HKMetadataKeySyncVersion:1])
                     objects.append(workout);types.insert(HKObjectType.workoutType())
+                    if let distance=distance,let distanceType=HKQuantityType.quantityType(forIdentifier:.distanceWalkingRunning) {
+                        objects.append(HKQuantitySample(type:distanceType,quantity:distance,start:start,end:end,metadata:[HKMetadataKeySyncIdentifier:s.id.uuidString+"-distance",HKMetadataKeySyncVersion:1]))
+                        types.insert(distanceType)
+                    }
                 }
             case .heart(let s):
                 try s.validate()
