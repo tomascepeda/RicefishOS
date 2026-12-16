@@ -2,7 +2,7 @@
 Experimental stock-based firmware project for TicWatch E3 (ricefish). **Not a flashable ROM.** No proprietary firmware distributed.
 
 ## New in 0.11
-- Native legacy Wear OS digital face and system-owned ambient rendering, reversible opt-in HOME alias, and manually shared Apple Music title/artist via encrypted BLE to a selected bonded watch. Hardware support and native picker behavior unverified. No universal Now Playing API, continuous music synchronization or forced launcher replacement.
+- Native Jetpack Wear OS digital face and system-owned ambient rendering, reversible opt-in HOME alias, and manually shared Apple Music title/artist via encrypted BLE to a selected bonded watch. Hardware support and native picker behavior unverified. No universal Now Playing API, continuous music synchronization or forced launcher replacement.
 - Native 2D pannable app lattice with pinch scaling and focus magnification, accessible buttons, real battery complication, in-session recents dock, animated transitions, session step ring and redesigned media transport. No invented track data or daily activity. Wear OS global home and system overlays remain unchanged.
 - WatchOS-inspired app shell: black background, original circular glyphs, honeycomb-style app grid, control shortcuts, digital clock themes and private notification cards. Uses Android fonts and original vector artwork, not Apple assets. App-level gestures only; not a stock launcher or system watch face replacement. See [UI verification](docs/ui.md).
 - Stock research workflow: download candidate to temporary CI storage, inspect archive and boot headers, verify signature against catalog pin (not independent trust). See [firmware lab](docs/firmware-lab.md).
