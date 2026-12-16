@@ -24,6 +24,7 @@ public final class HealthHistoryActivity extends Activity {
             String id=record.optString("id"),kind=record.optString("kind","steps");
             String label=kind.equals("heart")?record.optInt("bpm")+" lpm":record.optInt("steps")+" pasos · "+(record.optLong("end")-record.optLong("start"))/60+" min";
             String workout=record.optString("workout");if(!workout.isEmpty())label+=workout.equals("walking")?" · Caminata":workout.equals("running")?" · Carrera":" · Otro";
+            if(record.has("distanceMeters"))label+=String.format(java.util.Locale.getDefault()," · %.2f km GPS",record.optDouble("distanceMeters")/1000);
             long stamp=record.optLong("end",record.optLong("time"));
             String date=DateFormat.getDateTimeInstance(DateFormat.SHORT,DateFormat.SHORT).format(new Date(stamp*1000));
             WatchUi.add(body,WatchUi.action(this,label+"\n"+date,WatchUi.CARD,()->details(id)));
