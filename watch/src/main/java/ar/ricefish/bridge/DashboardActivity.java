@@ -37,6 +37,7 @@ public final class DashboardActivity extends Activity {
         addRow("iPhone",()->open(MainActivity.class),"Música",()->open(MediaActivity.class));
         addRow("Pasos",()->open(StepSessionActivity.class),"Enviar",()->open(StepTransferActivity.class));
         addRow("Apps",this::showApps,"Vincular",()->open(PairingActivity.class));
+        addRow("Esferas",()->open(FacePreviewActivity.class),"Ajustes",()->startActivity(new Intent(android.provider.Settings.ACTION_SETTINGS)));
     }
     private void updateBattery(){
         if(battery==null)return;
