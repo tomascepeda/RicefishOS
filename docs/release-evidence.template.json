@@ -1,0 +1,45 @@
+{
+  "device": "ricefish",
+  "gates": {
+    "oem_certificate_independently_trusted": {
+      "passed": false,
+      "evidence": ""
+    },
+    "device_fingerprint_matched": {
+      "passed": false,
+      "evidence": ""
+    },
+    "partition_layout_verified": {
+      "passed": false,
+      "evidence": ""
+    },
+    "apk_runtime_verified": {
+      "passed": false,
+      "evidence": ""
+    },
+    "selinux_enforcing_tested": {
+      "passed": false,
+      "evidence": ""
+    },
+    "verified_boot_chain_validated": {
+      "passed": false,
+      "evidence": ""
+    },
+    "recovery_compatible": {
+      "passed": false,
+      "evidence": ""
+    },
+    "backup_restore_tested": {
+      "passed": false,
+      "evidence": ""
+    },
+    "modified_image_boot_tested": {
+      "passed": false,
+      "evidence": ""
+    },
+    "rollback_tested": {
+      "passed": false,
+      "evidence": ""
+    }
+  }
+}
