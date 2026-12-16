@@ -12,7 +12,7 @@ public struct StepSession: Codable, Equatable {
     public func validate(now: Int64 = Int64(Date().timeIntervalSince1970)) throws {
         guard start >= 0, end > start, end <= now + 60,
               end-start <= 3600, (1...20000).contains(steps),
-              workout == nil || ["walking","running","other"].contains(workout!) else {
+              workout.map({ ["walking","running","other"].contains($0) }) ?? true else {
             throw ValidationError.invalidSession
         }
     }
