@@ -11,7 +11,8 @@ import android.widget.*;
 
 /** UI for an explicitly started workout foreground service; leaving UI does not stop it. */
 public final class StepSessionActivity extends Activity {
-    private TextView status,elapsedView;
+    private TextView status,elapsedView,gpsMetrics;
+    private Switch gpsToggle;
     private ProgressRing ring;
     private Button start,finish,discard;
     private Spinner workout;
@@ -35,6 +36,8 @@ public final class StepSessionActivity extends Activity {
         layout.addView(WatchUi.heading(this,"Entrenamiento"));
         elapsedView=WatchUi.text(this,"00:00",32,WatchUi.INK);elapsedView.setGravity(Gravity.CENTER);WatchUi.add(layout,elapsedView);
         workout=new Spinner(this);workout.setAdapter(new ArrayAdapter<String>(this,android.R.layout.simple_spinner_dropdown_item,new String[]{"Solo pasos","Caminata","Carrera","Otro"}));WatchUi.add(layout,workout);
+        gpsToggle=new Switch(this);gpsToggle.setText("GPS (caminata y carrera)");gpsToggle.setChecked(false);WatchUi.add(layout,gpsToggle);
+        gpsMetrics=WatchUi.text(this,"GPS desactivado",13,WatchUi.BLUE);gpsMetrics.setGravity(Gravity.CENTER);WatchUi.add(layout,gpsMetrics);
         ring=new ProgressRing(this);LinearLayout.LayoutParams params=new LinearLayout.LayoutParams(WatchUi.dp(this,96),WatchUi.dp(this,96));params.gravity=Gravity.CENTER;layout.addView(ring,params);ring.setProgress(-1,1000,"pasos",WatchUi.GREEN);
         status=WatchUi.text(this,"Conectando…",13,WatchUi.MUTED);status.setGravity(Gravity.CENTER);WatchUi.add(layout,status);
         start=WatchUi.action(this,"Iniciar",0xff23683a,this::request);WatchUi.add(layout,start);
@@ -50,14 +53,23 @@ public final class StepSessionActivity extends Activity {
     private void request(){
         if(!started||starting||service==null||service.running()||!available)return;
         if(Build.VERSION.SDK_INT>=29&&checkSelfPermission(Manifest.permission.ACTIVITY_RECOGNITION)!=PackageManager.PERMISSION_GRANTED){requestPermissions(new String[]{Manifest.permission.ACTIVITY_RECOGNITION},7);return;}
+        requestGps();
+    }
+    private void requestGps(){
+        if(!started)return;
+        int selected=workout.getSelectedItemPosition();
+        if(gpsToggle.isChecked()&&(selected==1||selected==2)&&checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION)!=PackageManager.PERMISSION_GRANTED){
+            requestPermissions(new String[]{Manifest.permission.ACCESS_FINE_LOCATION,Manifest.permission.ACCESS_COARSE_LOCATION},8);return;
+        }
         begin();
     }
-    @Override public void onRequestPermissionsResult(int r,String[] p,int[] g){super.onRequestPermissionsResult(r,p,g);if(r==7&&g.length>0&&g[0]==PackageManager.PERMISSION_GRANTED&&started)begin();}
+    @Override public void onRequestPermissionsResult(int r,String[] p,int[] g){super.onRequestPermissionsResult(r,p,g);if(r==7&&g.length>0&&g[0]==PackageManager.PERMISSION_GRANTED&&started)requestGps();
+        if(r==8&&started){if(checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION)==PackageManager.PERMISSION_GRANTED)begin();else{gpsToggle.setChecked(false);new android.app.AlertDialog.Builder(this).setMessage("GPS requiere ubicación precisa. ¿Iniciar solo con pasos?").setNegativeButton("Cancelar",null).setPositiveButton("Iniciar",(d,w)->begin()).show();}}}
     private void begin(){
         if(!started||starting||service==null||service.running())return;
         String kind=new String[]{"","walking","running","other"}[Math.max(0,workout.getSelectedItemPosition())];
         try{
-            starting=true;startForegroundService(new Intent(this,WorkoutService.class).setAction(WorkoutService.START).putExtra("kind",kind));
+            starting=true;startForegroundService(new Intent(this,WorkoutService.class).setAction(WorkoutService.START).putExtra("kind",kind).putExtra("gps",gpsToggle.isChecked()));
             handler.postDelayed(startDeadline,3000);refresh();
         }catch(RuntimeException ex){starting=false;refresh();status.setText("No se pudo iniciar el servicio");}
     }
@@ -69,7 +81,11 @@ public final class StepSessionActivity extends Activity {
         else{elapsedView.setText("00:00");ring.setProgress(-1,1000,"pasos",WatchUi.GREEN);}
         status.setText(!available?"Sensor de pasos no disponible":starting?"Iniciando…":service==null?"Conectando…":service.message());
         start.setEnabled(available&&service!=null&&!active&&!starting);
-        workout.setEnabled(!active&&!starting);
+        workout.setEnabled(!active&&!starting);gpsToggle.setEnabled(!active&&!starting);
+        if(active&&service.gpsRequested()){
+            double d=service.distance(),speed=service.speed(),avg=GpsTrack.averageKmh(d,service.elapsed());long pace=GpsTrack.paceSeconds(d,service.elapsed());
+            gpsMetrics.setText(service.gpsStatus()+"\n"+(Double.isFinite(d)?String.format(java.util.Locale.getDefault(),"%.2f km",d/1000):"— km")+"\n"+(Double.isFinite(speed)?String.format(java.util.Locale.getDefault(),"%.1f km/h",speed*3.6):"— km/h")+"\n"+(Double.isFinite(avg)?String.format(java.util.Locale.getDefault(),"Media %.1f km/h",avg):"Media —")+"\n"+(pace>=0?ClockMath.format(pace*1000,false)+" min/km":"— min/km"));
+        }else gpsMetrics.setText(active?service.gpsStatus():gpsToggle.isChecked()?"GPS opcional · sin guardar ruta":"GPS desactivado");
         finish.setEnabled(active&&service.canSave());discard.setEnabled(active);
     }
 }
