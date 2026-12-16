@@ -10,6 +10,7 @@ struct ContentView: View {
     @StateObject private var music=MusicShare()
     @State private var session: HealthRecord?
     @State private var importing=false
+    @State private var phoneTools=false
     @State private var saving=false
     @State private var autoSaveNext=false
     @State private var autoSaveRequested=false
@@ -56,11 +57,15 @@ struct ContentView: View {
                     Text(music.status).font(.footnote)
                     Button("Cancelar música") { music.stop() }
                 }
+                Section("Herramientas iPhone") {
+                    Button("Abrir herramientas") { autoSaveRequested=false;autoSaveNext=false;transfer.stop();music.stop();phoneTools=true }.disabled(saving)
+                    Text("Buscar teléfono, cámara y compartir contactos o eventos seleccionados.").font(.caption)
+                }
                 Section("Privacidad") {
                     Text("Transferencia local por Bluetooth o archivo; no hay servidor ni sincronización en segundo plano. No importes una sesión que ya registraste con otra app.")
                 }
             }.navigationTitle("RicefishOS")
-        }.onReceive(transfer.$received) { value in
+        }.sheet(isPresented:$phoneTools){PhoneToolsView()}.onReceive(transfer.$received) { value in
             if let value=value,!saving {
                 session=value;status="Revisá la sesión antes de guardarla."
                 let shouldSave=autoSaveRequested && scenePhase == .active && isPlainSteps(value)
