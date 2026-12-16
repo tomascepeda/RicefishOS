@@ -10,6 +10,14 @@ final class HealthRecordTests:XCTestCase {
         let invalid=Data("{\"id\":\"\(id.uuidString)\",\"kind\":\"heart\",\"bpm\":999,\"time\":100}".utf8)
         XCTAssertThrowsError(try HealthRecord.decode(invalid))
     }
+    func testGPSDistance()throws {
+        let valid=StepSession(id:UUID(),steps:100,start:100,end:160,workout:"walking",distanceMeters:80)
+        XCTAssertEqual(try HealthRecord.decode(JSONEncoder().encode(valid)),.steps(valid))
+        let impossible=StepSession(id:UUID(),steps:100,start:100,end:160,workout:"running",distanceMeters:10000)
+        XCTAssertThrowsError(try HealthRecord.decode(JSONEncoder().encode(impossible)))
+        let missingType=StepSession(id:UUID(),steps:100,start:100,end:160,distanceMeters:80)
+        XCTAssertThrowsError(try HealthRecord.decode(JSONEncoder().encode(missingType)))
+    }
     func testWorkout()throws {
         let valid=StepSession(id:UUID(),steps:30,start:100,end:110,workout:"walking")
         XCTAssertEqual(try HealthRecord.decode(JSONEncoder().encode(valid)),.steps(valid))
