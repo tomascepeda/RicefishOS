@@ -5,13 +5,14 @@ public final class GpsTrack {
     public record Fix(double lat,double lon,double accuracy,long millis){}
     private Fix anchor;
     private long lastSeen=-1,lastSegment=-1;
+    private boolean recent;
     private double meters,speed;
     private int segments;
     public boolean accept(Fix fix,long now){
         if(fix==null||!Double.isFinite(fix.lat())||!Double.isFinite(fix.lon())||!Double.isFinite(fix.accuracy())||
             Math.abs(fix.lat())>90||Math.abs(fix.lon())>180||fix.accuracy()<=0||fix.accuracy()>25||
             fix.millis()<0||fix.millis()>now||now-fix.millis()>15000||fix.millis()<=lastSeen)return false;
-        lastSeen=fix.millis();
+        lastSeen=fix.millis();recent=true;
         if(anchor==null||fix.millis()-anchor.millis()>30000){anchor=fix;lastSegment=-1;return false;}
         double dt=(fix.millis()-anchor.millis())/1000.0;
         double d=distance(anchor,fix);
@@ -30,8 +31,8 @@ public final class GpsTrack {
     public double meters(){return meters;}
     public boolean hasDistance(){return segments>0;}
     public double speed(long now){return lastSegment>=0&&now>=lastSegment&&now-lastSegment<=15000?speed:Double.NaN;}
-    public boolean hasRecentFix(long now){return lastSeen>=0&&now>=lastSeen&&now-lastSeen<=15000;}
-    public void breakSegment(){anchor=null;lastSegment=-1;}
+    public boolean hasRecentFix(long now){return recent&&lastSeen>=0&&now>=lastSeen&&now-lastSeen<=15000;}
+    public void breakSegment(){anchor=null;lastSegment=-1;recent=false;}
     public static double averageKmh(double distance,long elapsedMs){return distance>0&&elapsedMs>0?distance*3600/elapsedMs:Double.NaN;}
     public static long paceSeconds(double distance,long elapsedMs){return distance>=10&&elapsedMs>0?Math.round(elapsedMs/distance):-1;}
 }
