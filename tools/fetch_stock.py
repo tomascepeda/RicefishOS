@@ -12,11 +12,17 @@ SOURCE=Path(__file__).resolve().parents[1]/"firmware-sources/ricefish-239.json"
 
 def check_url(url, expected_path=None):
     u=urllib.parse.urlsplit(url)
-    if (u.scheme!="https" or u.hostname not in ({"android.googleapis.com"} if expected_path is None else {"android.googleapis.com","ota.googlezip.net","ota-cache1.googlezip.net","ota-cache3.googlezip.net"}) or u.port not in (None,443)
-            or u.username or u.password or u.fragment or (expected_path is None and u.query)
-            or (expected_path is not None and u.path!=expected_path)
-            or not re.fullmatch(r"/packages/ota-api/package/[a-f0-9]{40}\.zip",u.path)):
-        raise ValueError("Unexpected download URL host or path: "+str(u.hostname)+u.path)
+    initial=expected_path is None
+    host=u.hostname or ""
+    trusted=host=="android.googleapis.com" or (not initial and (
+        host in {"ota.googlezip.net","ota-cache1.googlezip.net","ota-cache3.googlezip.net","redirector.gvt1.com"}
+        or re.fullmatch(r"r[0-9]+---sn-[a-z0-9-]+\.gvt1\.com",host)))
+    paths={expected_path,expected_path.replace("/packages/","/packages/data/",1)} if not initial else set()
+    if (u.scheme!="https" or not trusted or u.port not in (None,443)
+            or u.username or u.password or u.fragment or (initial and u.query)
+            or (not initial and u.path not in paths)
+            or not re.fullmatch(r"/packages/(?:data/)?ota-api/package/[a-f0-9]{40}\.zip",u.path)):
+        raise ValueError("Unexpected download URL host or path: "+host+u.path)
 
 class RestrictedRedirect(urllib.request.HTTPRedirectHandler):
     def __init__(self,path):self.path=path
