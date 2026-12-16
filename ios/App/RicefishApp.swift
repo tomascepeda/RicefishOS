@@ -1,0 +1,62 @@
+import SwiftUI
+import HealthKit
+import UniformTypeIdentifiers
+
+@main struct RicefishApp: App {
+    var body: some Scene { WindowGroup { ContentView() } }
+}
+struct ContentView: View {
+    @State private var session: StepSession?
+    @State private var importing=false
+    @State private var saving=false
+    @State private var status="Seleccioná una sesión exportada desde el reloj."
+    private let store=HKHealthStore()
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section("Actividad") {
+                    Button("Importar sesión JSON") { importing=true }.disabled(saving)
+                    if let s=session {
+                        Text("\(s.steps) pasos")
+                        Text(Date(timeIntervalSince1970:Double(s.start)),style:.date)
+                        Text("Duración: \((s.end-s.start)/60) min")
+                        Button("Guardar en Apple Salud") { Task { await save(s) } }.disabled(saving)
+                        Button("Descartar",role:.destructive) { session=nil }.disabled(saving)
+                    }
+                    Text(status).font(.footnote)
+                }
+                Section("Privacidad") {
+                    Text("Importación manual; no hay servidor ni sincronización automática. No importes una sesión que ya registraste con otra app.")
+                }
+            }.navigationTitle("RicefishOS")
+        }.fileImporter(isPresented:$importing,allowedContentTypes:[.json]) { result in
+            session=nil
+            do {
+                let url=try result.get()
+                let access=url.startAccessingSecurityScopedResource()
+                defer { if access { url.stopAccessingSecurityScopedResource() } }
+                let size=try url.resourceValues(forKeys:[.fileSizeKey]).fileSize ?? 0
+                guard size>0 && size<=4096 else { throw StepSession.ValidationError.invalidSession }
+                session=try StepSession.decode(Data(contentsOf:url))
+                status="Revisá la sesión antes de guardarla."
+            } catch { status="Archivo no válido o no accesible." }
+        }
+    }
+    @MainActor private func save(_ s:StepSession) async {
+        guard !saving else { return }
+        saving=true; defer { saving=false }
+        do {
+            try s.validate()
+            guard HKHealthStore.isHealthDataAvailable(),let type=HKQuantityType.quantityType(forIdentifier:.stepCount) else {
+                status="HealthKit no disponible.";return
+            }
+            try await store.requestAuthorization(toShare:[type],read:[])
+            guard store.authorizationStatus(for:type) == .sharingAuthorized else { status="Permiso de escritura no concedido.";return }
+            let sample=HKQuantitySample(type:type,quantity:HKQuantity(unit:.count(),doubleValue:Double(s.steps)),
+                start:Date(timeIntervalSince1970:Double(s.start)),end:Date(timeIntervalSince1970:Double(s.end)),
+                metadata:[HKMetadataKeySyncIdentifier:s.id.uuidString,HKMetadataKeySyncVersion:1])
+            try await store.save(sample)
+            session=nil;status="Sesión guardada en Apple Salud."
+        } catch { status="No se pudo guardar la sesión. Revisá los permisos." }
+    }
+}
