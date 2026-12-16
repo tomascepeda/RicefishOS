@@ -48,8 +48,8 @@ public final class DashboardActivity extends Activity {
     }
     private void updateBattery(){if(battery!=null||batteryRing!=null){int p=batteryPercent();if(battery!=null)battery.setText(p<0?"—":p+"%");if(batteryRing!=null)batteryRing.setProgress(p,100,"%",WatchUi.GREEN);}}
     private void open(Class<?> type){
-        String label=type==MainActivity.class?"Notificaciones":type==MediaActivity.class?"En reproducción":type==StepSessionActivity.class?"Actividad":type==StepTransferActivity.class?"Compartir":type==PairingActivity.class?"Bluetooth":"Esferas";
-        WatchGlyph.Kind kind=type==MainActivity.class?WatchGlyph.Kind.BELL:type==MediaActivity.class?WatchGlyph.Kind.MUSIC:type==StepSessionActivity.class?WatchGlyph.Kind.STEPS:type==StepTransferActivity.class?WatchGlyph.Kind.SHARE:type==PairingActivity.class?WatchGlyph.Kind.LINK:WatchGlyph.Kind.FACE;
+        String label=type==MainActivity.class?"Notificaciones":type==MediaActivity.class?"En reproducción":type==StepSessionActivity.class?"Actividad":type==StepTransferActivity.class?"Compartir":type==PairingActivity.class?"Bluetooth":type==HeartRateActivity.class?"Frecuencia cardíaca":type==ClockToolsActivity.class?"Reloj":type==FlashlightActivity.class?"Linterna":"Esferas";
+        WatchGlyph.Kind kind=type==MainActivity.class?WatchGlyph.Kind.BELL:type==MediaActivity.class?WatchGlyph.Kind.MUSIC:type==StepSessionActivity.class?WatchGlyph.Kind.STEPS:type==StepTransferActivity.class?WatchGlyph.Kind.SHARE:type==PairingActivity.class?WatchGlyph.Kind.LINK:type==HeartRateActivity.class?WatchGlyph.Kind.HEART:type==FlashlightActivity.class?WatchGlyph.Kind.SUN:WatchGlyph.Kind.FACE;
         remember(label,kind,()->open(type));startActivity(new Intent(this,type));
     }
     private void remember(String label,WatchGlyph.Kind glyph,Runnable action){
@@ -103,7 +103,10 @@ public final class DashboardActivity extends Activity {
             new App("Reloj",WatchGlyph.Kind.FACE,0xff434348,this::showFace),
             new App("Bluetooth",WatchGlyph.Kind.LINK,WatchUi.BLUE,()->open(PairingActivity.class)),
             new App("Ajustes",WatchGlyph.Kind.SETTINGS,0xff68686e,this::showSettings),
-            new App("Esferas",WatchGlyph.Kind.FACE,WatchUi.ORANGE,this::showFacePicker)));
+            new App("Esferas",WatchGlyph.Kind.FACE,WatchUi.ORANGE,this::showFacePicker),
+            new App("Pulso",WatchGlyph.Kind.HEART,WatchUi.RED,()->open(HeartRateActivity.class)),
+            new App("Temporizador",WatchGlyph.Kind.FACE,WatchUi.ORANGE,()->open(ClockToolsActivity.class)),
+            new App("Linterna",WatchGlyph.Kind.SUN,0xff68686e,()->open(FlashlightActivity.class))));
         HoneycombGridView grid=new HoneycombGridView(this);
         for(App app:apps)grid.addIcon(app.name(),new WatchGlyph(app.kind(),Color.WHITE),app.color(),app.click());
         Intent query=new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER);
@@ -187,13 +190,16 @@ public final class DashboardActivity extends Activity {
                 row=new LinearLayout(this);row.setGravity(Gravity.CENTER);body.addView(row);
         tile(row,"Sonido y silencio",WatchGlyph.Kind.MUSIC,0xff35353a,()->settings(Settings.ACTION_SOUND_SETTINGS),48);
         tile(row,"No molestar",WatchGlyph.Kind.BELL,0xff35353a,()->settings("android.settings.ZEN_MODE_SETTINGS"),48);
-        WatchUi.add(body,center("Accesos a ajustes del reloj",11,WatchUi.MUTED));
+        WatchUi.add(body,center(ConnectivityStatus.wifi(this)+"\n"+ConnectivityStatus.bluetooth(this),11,WatchUi.MUTED));
+        WatchUi.add(body,WatchUi.action(this,"Linterna",WatchUi.CARD,()->open(FlashlightActivity.class)));
+        WatchUi.add(body,WatchUi.action(this,"Ahorro de batería",WatchUi.CARD,()->settings(Settings.ACTION_BATTERY_SAVER_SETTINGS)));
         WatchUi.add(body,WatchUi.action(this,"Volver",WatchUi.CARD,this::showFace));
     }
     private void showFacePicker(){
         reset("picker");body.addView(WatchUi.heading(this,"Esferas"));
         WatchUi.add(body,WatchUi.action(this,"Digital · verde",WatchUi.CARD,()->selectFace(0)));
         WatchUi.add(body,WatchUi.action(this,"Digital · naranja",WatchUi.CARD,()->selectFace(1)));
+        WatchUi.add(body,WatchUi.action(this,"Personalizar esfera nativa",WatchUi.CARD,()->open(FaceSettingsActivity.class)));
         WatchUi.add(body,WatchUi.action(this,"Analógica · vista previa",WatchUi.CARD,()->open(FacePreviewActivity.class)));
         WatchUi.add(body,WatchUi.action(this,"Volver",WatchUi.CARD,this::showFace));
     }
