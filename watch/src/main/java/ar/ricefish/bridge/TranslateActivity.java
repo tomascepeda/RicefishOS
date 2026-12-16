@@ -14,7 +14,10 @@ public final class TranslateActivity extends TravelScreen {
         {"Hola","Hello","Bonjour","Hallo","Ciao","Olá","नमस्ते","こんにちは","你好"},
         {"Gracias","Thank you","Merci","Danke","Grazie","Obrigado/a","धन्यवाद","ありがとう","谢谢"},
         {"¿Dónde está el baño?","Where is the restroom?","Où sont les toilettes ?","Wo ist die Toilette?","Dov'è il bagno?","Onde fica o banheiro?","शौचालय कहाँ है?","トイレはどこですか？","洗手间在哪里？"},
-        {"¿Cuánto cuesta?","How much does it cost?","Combien ça coûte ?","Wie viel kostet das?","Quanto costa?","Quanto custa?","इसकी कीमत कितनी है?","いくらですか？","多少钱？"}
+        {"¿Cuánto cuesta?","How much does it cost?","Combien ça coûte ?","Wie viel kostet das?","Quanto costa?","Quanto custa?","इसकी कीमत कितनी है?","いくらですか？","多少钱？"},
+        {"No entiendo","I do not understand","Je ne comprends pas","Ich verstehe nicht","Non capisco","Não entendo","मुझे समझ नहीं आया","わかりません","我不明白"},
+        {"Necesito ayuda","I need help","J’ai besoin d’aide","Ich brauche Hilfe","Ho bisogno di aiuto","Preciso de ajuda","मुझे मदद चाहिए","助けが必要です","我需要帮助"},
+        {"¿Habla inglés?","Do you speak English?","Parlez-vous anglais ?","Sprechen Sie Englisch?","Parla inglese?","Fala inglês?","क्या आप अंग्रेज़ी बोलते हैं?","英語を話せますか？","你会说英语吗？"}
     };
     private Spinner from,to;private EditText input;private TextView result;private Button translate;private Translator client;private boolean busy,destroyed;
     @Override public void onCreate(Bundle b){
