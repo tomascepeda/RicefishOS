@@ -1,7 +1,9 @@
-# RicefishOS — 0.2.0-dev
+# RicefishOS — 0.3.0-dev
 Experimental stock-based firmware project for TicWatch E3 (ricefish). **Not a flashable ROM.** No proprietary firmware distributed.
 
-## New in 0.2
+## New in 0.3
+- Opt-in foreground Bluetooth service with ongoing generic notification, explicit stop and capped exponential retry. Does not restart after process death.
+- Time-limited BLE ANCS solicitation on API 29+; pairing remains experimental and OS-controlled.
 - Foreground ANCS notification categories and optional title/message previews (off by default, in memory only).
 - Serialized Control Point requests, fragmented Data Source decoder, bounded reconnect and discovery retry.
 - Clock dashboard and application shortcuts (ordinary app, not replacement system launcher).
@@ -14,7 +16,7 @@ JDK 17, Gradle 8.9, Android SDK 35, Python 3.
 bash tools/test.sh
 gradle :watch:assembleDebug
 ```
-Test the APK on stock first; see [hardware validation](docs/hardware.md). Requires an already bonded iPhone exposing ANCS. No background operation, Apple Watch pairing, replies, Apple Pay, HealthKit or new BLE pairing implemented.
+Test the APK on stock first; see [hardware validation](docs/hardware.md). Requires an already bonded iPhone exposing ANCS. No confirmed direct pairing, Apple Watch pairing, replies, Apple Pay or HealthKit yet. Private previews only while the bridge screen is open.
 
 ## Firmware
 ```sh
@@ -24,7 +26,7 @@ This computes SHA-256 and checks device metadata, not authenticity. The optional
 
 ## Next
 - Validate pairing, encrypted ANCS link, service changes and previews on hardware.
-- Add service solicitation, explicit pairing and opt-in background operation; profile battery.
+- Verify service solicitation and opt-in background operation on hardware; profile battery, test pairing and service changes.
 - Separate iOS HealthKit/media companion.
 - Verify matching stock OTA, partition layout, AVB and tested recovery before generating a full image.
 
