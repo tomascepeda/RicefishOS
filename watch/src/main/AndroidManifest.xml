@@ -30,6 +30,10 @@
             <meta-data android:name="com.google.android.wearable.watchface.preview_circular" android:resource="@drawable/ricefish_face_preview"/>
             <intent-filter><action android:name="android.service.wallpaper.WallpaperService"/><category android:name="com.google.android.wearable.watchface.category.WATCH_FACE"/></intent-filter>
         </service>
+        <service android:name=".DailyHealthService" android:exported="false" android:foregroundServiceType="health"/>
+        <activity android:name=".DailyHealthActivity" android:exported="false"/>
+        <activity android:name=".SleepDiaryActivity" android:exported="false"/>
+        <activity android:name=".HealthSensorsActivity" android:exported="false"/>
         <service android:name=".WorkoutService" android:exported="false" android:foregroundServiceType="health|location"/>
         <service android:name=".BridgeService" android:exported="false" android:foregroundServiceType="connectedDevice"/>
         <activity android:name=".HealthBatchActivity" android:exported="false"/>
