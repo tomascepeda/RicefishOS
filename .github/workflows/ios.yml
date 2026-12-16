@@ -1,0 +1,18 @@
+name: iOS companion CI
+on:
+  push:
+    paths: ['ios/**', '.github/workflows/ios.yml']
+  pull_request:
+    paths: ['ios/**', '.github/workflows/ios.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: swift test --package-path ios
+      - run: command -v xcodegen || brew install xcodegen
+      - run: cd ios && xcodegen generate
+      - run: xcodebuild -project ios/RicefishCompanion.xcodeproj -scheme RicefishCompanion -sdk iphonesimulator -configuration Debug CODE_SIGNING_ALLOWED=NO build
