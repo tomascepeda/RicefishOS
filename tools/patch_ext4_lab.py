@@ -14,7 +14,10 @@ def insert(stock,apk,output,parent="/system/app"):
     if parent not in {"/system/app","/app"}:raise ValueError("Choose an inspected system app directory")
     if output.exists() or output.is_symlink():raise ValueError("Output exists")
     if stock.is_symlink() or not stock.is_file() or stock.stat().st_size>16*1024**3:raise ValueError("Expected a local raw image")
-    if apk.is_symlink() or not apk.is_file() or not 0<apk.stat().st_size<=64*1024**2:raise ValueError("Invalid APK size")
+    if apk.is_symlink() or not apk.is_file():raise ValueError("Expected a regular APK file")
+    # Uncompressed native dependencies may make the signed debug APK larger than its CI ZIP.
+    size=apk.stat().st_size
+    if not 0<size<=128*1024**2:raise ValueError(f"APK size {size} exceeds the 128 MiB lab limit or is empty")
     with stock.open("rb") as f:
         f.seek(1080)
         if f.read(2)!=b"\x53\xef":raise ValueError("Only raw ext4 supported")
