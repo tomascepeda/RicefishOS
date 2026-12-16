@@ -37,5 +37,15 @@ final class HealthHistory {
         }
         result.sort((a,b)->Long.compare(b.optLong("end",b.optLong("time")),a.optLong("end",a.optLong("time"))));return result;
     }
-    void delete(String id){new AtomicFile(file(id)).delete();}
+    void delete(String id){
+        new AtomicFile(file(id)).delete();
+        // Also remove the old latest-session export if it contains this record.
+        AtomicFile latest=new AtomicFile(new File(dir.getParentFile(),"step-session.json"));
+        try(InputStream in=latest.openRead()){
+            ByteArrayOutputStream out=new ByteArrayOutputStream();byte[] buffer=new byte[128];int n;
+            while((n=in.read(buffer))!=-1){out.write(buffer,0,n);if(out.size()>512)return;}
+            JSONObject row=new JSONObject(out.toString("UTF-8"));
+            if(id.equals(row.optString("id")))latest.delete();
+        }catch(Exception ignored){}
+    }
 }
