@@ -15,5 +15,5 @@ public final class FlightCountdown {
         String time=minutes>=1440?minutes/1440+"d "+minutes/60%24+"h":minutes/60+"h "+minutes%60+"m";
         return (now-fetched>1800||fetched>now?"Últ. dato · ":"En ")+time;
     }
-    public static boolean changed(String old,String next){return old!=null&&!old.isBlank()&&next!=null&&!next.isBlank()&&!old.equals(next);}
+    public static boolean changed(String old,String next){return old!=null&&!old.trim().isEmpty()&&next!=null&&!next.trim().isEmpty()&&!old.equals(next);}
 }
