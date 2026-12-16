@@ -17,11 +17,12 @@ final class StepTransfer: NSObject, ObservableObject, CBCentralManagerDelegate, 
     private var active:CBPeripheral?
     private var timeout:DispatchWorkItem?
     private var wantsScan=false
+    private var generation=0
     func scan(){
         stop();received=nil;watches=[];wantsScan=true
         scheduleTimeout()
-        if central==nil{central=CBCentralManager(delegate:self,queue:.main)}
-        else if central?.state == .poweredOn { begin() }
+        status="Iniciando Bluetooth…"
+        central=CBCentralManager(delegate:self,queue:.main)
     }
     private func begin(){
         guard wantsScan else{return}
@@ -30,31 +31,35 @@ final class StepTransfer: NSObject, ObservableObject, CBCentralManagerDelegate, 
     }
     private func scheduleTimeout(){
         timeout?.cancel()
-        let work=DispatchWorkItem{[weak self] in self?.fail("Tiempo de espera agotado.")}
+        let token=generation
+        let work=DispatchWorkItem{[weak self] in guard let self=self,self.generation==token else{return};self.fail("Tiempo de espera agotado.")}
         timeout=work;DispatchQueue.main.asyncAfter(deadline:.now()+30,execute:work)
     }
     func connect(_ watch:Watch){
-        stop();received=nil;active=watch.peripheral;status="Conectando…"
+        guard wantsScan, watches.contains(where:{$0.id==watch.id}), central?.state == .poweredOn else{return}
+        wantsScan=false;generation+=1;timeout?.cancel();central?.stopScan();watches=[];received=nil;active=watch.peripheral;status="Conectando…"
         watch.peripheral.delegate=self;central?.connect(watch.peripheral);scheduleTimeout()
     }
     func stop(){
-        wantsScan=false;timeout?.cancel();timeout=nil;central?.stopScan()
-        if let p=active{active=nil;central?.cancelPeripheralConnection(p)}
+        generation+=1;wantsScan=false;timeout?.cancel();timeout=nil;central?.stopScan();watches=[]
+        if let p=active{active=nil;p.delegate=nil;central?.cancelPeripheralConnection(p)}
+        central?.delegate=nil;central=nil
     }
     private func fail(_ reason:String){stop();status=reason}
     func centralManagerDidUpdateState(_ central:CBCentralManager){
+        guard self.central === central else{return}
         if central.state == .poweredOn {begin()}
         else if central.state != .unknown && central.state != .resetting {fail("Bluetooth no disponible o permiso denegado.")}
     }
     func centralManager(_ central:CBCentralManager,didDiscover p:CBPeripheral,advertisementData:[String:Any],rssi:NSNumber){
-        guard wantsScan,!watches.contains(where:{$0.id==p.identifier}) else{return}
+        guard self.central === central,wantsScan,!watches.contains(where:{$0.id==p.identifier}) else{return}
         watches.append(Watch(id:p.identifier,name:p.name ?? "RicefishOS",peripheral:p))
     }
     func centralManager(_ central:CBCentralManager,didConnect p:CBPeripheral){
-        guard active===p else{central.cancelPeripheralConnection(p);return};p.discoverServices([Self.service])
+        guard self.central === central,active===p else{central.cancelPeripheralConnection(p);return};p.discoverServices([Self.service])
     }
-    func centralManager(_ central:CBCentralManager,didFailToConnect p:CBPeripheral,error:Error?){if active===p{fail("No se pudo conectar.")}}
-    func centralManager(_ central:CBCentralManager,didDisconnectPeripheral p:CBPeripheral,error:Error?){if active===p{fail("Reloj desconectado.")}}
+    func centralManager(_ central:CBCentralManager,didFailToConnect p:CBPeripheral,error:Error?){if self.central === central,active===p{fail("No se pudo conectar.")}}
+    func centralManager(_ central:CBCentralManager,didDisconnectPeripheral p:CBPeripheral,error:Error?){if self.central === central,active===p{fail("Reloj desconectado.")}}
     func peripheral(_ p:CBPeripheral,didDiscoverServices error:Error?){
         guard active===p else{return}
         guard error==nil,let service=p.services?.first(where:{$0.uuid==Self.service}) else{fail("Servicio no disponible.");return}
