@@ -37,7 +37,7 @@ public final class CalculatorActivity extends Activity {
             if(key.matches("[0-9]")||key.equals(",")){
                 if(fresh){entry="0";fresh=false;}
                 if(key.equals(",")){if(!entry.contains("."))entry+=".";}
-                else if(entry.length()<17)entry=entry.equals("0")?key:entry+key;
+                else if(entry.replace(".","").replace("-","").length()<16)entry=entry.equals("0")?key:entry+key;
             }else if(key.equals("⌫")){if(!fresh){entry=entry.length()>1?entry.substring(0,entry.length()-1):"0";if(entry.equals("-"))entry="0";}}
             else if(key.equals("±")||key.equals("%")){
                 BigDecimal n=new BigDecimal(entry);entry=CalculatorMath.display(key.equals("±")?n.negate():CalculatorMath.percent(n));fresh=false;
@@ -51,5 +51,5 @@ public final class CalculatorActivity extends Activity {
         }catch(ArithmeticException|IllegalArgumentException ex){clear();error=true;}
         render();
     }
-    private void render(){display.setText(error?"Error":entry.replace('.',','));detail.setText(accumulator==null?"":CalculatorMath.display(accumulator)+" "+operator);}
+    private void render(){display.setText(error?"Error":entry.replace('.',','));detail.setText(accumulator==null?"":accumulator.toPlainString().replace('.',',')+" "+operator);}
 }
