@@ -15,7 +15,8 @@ public final class MediaActivity extends Activity {
     private boolean visible,registered,connected,busy;
     private final Handler main=new Handler(Looper.getMainLooper());
     private TextView status,detail;
-    private final Runnable metadataTick=new Runnable(){public void run(){refreshMetadata();main.postDelayed(this,1000);}};private LinearLayout devices,controls;
+    private final Handler metadataHandler=new Handler(Looper.getMainLooper());
+    private final Runnable metadataTick=new Runnable(){public void run(){refreshMetadata();metadataHandler.postDelayed(this,1000);}};private LinearLayout devices,controls;
     private final List<Button> keys=new ArrayList<>();
     private final Runnable timeout=()->{stop();status.setText("El iPhone no confirmó el perfil HID.");};
     @Override public void onCreate(Bundle b){
@@ -43,8 +44,8 @@ public final class MediaActivity extends Activity {
         MediaSnapshot.Track track=MediaSnapshot.current();
         detail.setText(track==null?"Control remoto · sin datos de pista":track.title()+"\n"+track.artist()+"\nÚltima pista compartida");
     }
-    @Override protected void onResume(){super.onResume();main.removeCallbacks(metadataTick);main.post(metadataTick);}
-    @Override protected void onPause(){main.removeCallbacks(metadataTick);super.onPause();}
+    @Override protected void onResume(){super.onResume();metadataHandler.removeCallbacks(metadataTick);metadataHandler.post(metadataTick);}
+    @Override protected void onPause(){metadataHandler.removeCallbacks(metadataTick);super.onPause();}
     private void mediaKey(LinearLayout row,String label,String symbol,MediaReport.Button key,int size){
         Button b=WatchUi.action(this,symbol,WatchUi.CARD,()->send(key));b.setTextSize(19);b.setContentDescription(label);b.setMinimumWidth(0);b.setMinWidth(0);b.setMinimumHeight(0);b.setPadding(0,0,0,0);
         b.setBackground(WatchUi.ripple(this,key==MediaReport.Button.PLAY_PAUSE?0xff45454b:WatchUi.CARD,size/2f));
