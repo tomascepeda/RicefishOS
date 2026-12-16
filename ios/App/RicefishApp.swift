@@ -8,7 +8,7 @@ import UniformTypeIdentifiers
 struct ContentView: View {
     @StateObject private var transfer=StepTransfer()
     @StateObject private var music=MusicShare()
-    @State private var session: StepSession?
+    @State private var session: HealthRecord?
     @State private var importing=false
     @State private var saving=false
     @State private var autoSaveNext=false
@@ -30,9 +30,17 @@ struct ContentView: View {
                     Button("Cancelar búsqueda") { autoSaveRequested=false;transfer.stop() }
                     Button("Importar sesión JSON") { autoSaveRequested=false;transfer.stop();importing=true }.disabled(saving)
                     if let s=session {
-                        Text("\(s.steps) pasos")
-                        Text(Date(timeIntervalSince1970:Double(s.start)),style:.date)
-                        Text("Duración: \((s.end-s.start)/60) min")
+                        switch s {
+                        case .steps(let steps):
+                            Text("\(steps.steps) pasos")
+                            Text(Date(timeIntervalSince1970:Double(steps.start)),style:.date)
+                            Text("Duración: \((steps.end-steps.start)/60) min")
+                            if let kind=steps.workout { Text(kind == "walking" ? "Caminata" : kind == "running" ? "Carrera" : "Otro entrenamiento") }
+                        case .heart(let reading):
+                            Text("\(reading.bpm) lpm")
+                            Text(Date(timeIntervalSince1970:Double(reading.time)),style:.date)
+                            Text("Lectura individual del reloj").font(.caption)
+                        }
                         Button("Guardar en Apple Salud") { Task { await save(s) } }.disabled(saving)
                         Button("Descartar",role:.destructive) { session=nil }.disabled(saving)
                     }
@@ -52,7 +60,7 @@ struct ContentView: View {
         }.onReceive(transfer.$received) { value in
             if let value=value,!saving {
                 session=value;status="Revisá la sesión antes de guardarla."
-                let shouldSave=autoSaveRequested && scenePhase == .active
+                let shouldSave=autoSaveRequested && scenePhase == .active && isPlainSteps(value)
                 autoSaveRequested=false
                 if shouldSave { Task { await save(value) } }
             }
@@ -67,26 +75,47 @@ struct ContentView: View {
                 defer { if access { url.stopAccessingSecurityScopedResource() } }
                 let size=try url.resourceValues(forKeys:[.fileSizeKey]).fileSize ?? 0
                 guard size>0 && size<=4096 else { throw StepSession.ValidationError.invalidSession }
-                session=try StepSession.decode(Data(contentsOf:url))
+                session=try HealthRecord.decode(Data(contentsOf:url))
                 status="Revisá la sesión antes de guardarla."
             } catch { status="Archivo no válido o no accesible." }
         }
     }
-    @MainActor private func save(_ s:StepSession) async {
-        guard !saving else { return }
-        saving=true; defer { saving=false }
+    private func isPlainSteps(_ record:HealthRecord)->Bool {
+        if case .steps(let value)=record {return value.workout == nil}
+        return false
+    }
+    @MainActor private func save(_ record:HealthRecord) async {
+        guard !saving else {return}
+        saving=true;defer {saving=false}
         do {
-            try s.validate()
-            guard HKHealthStore.isHealthDataAvailable(),let type=HKQuantityType.quantityType(forIdentifier:.stepCount) else {
-                status="HealthKit no disponible.";return
+            guard HKHealthStore.isHealthDataAvailable() else {status="HealthKit no disponible.";return}
+            var objects=[HKObject]()
+            var types=Set<HKSampleType>()
+            switch record {
+            case .steps(let s):
+                try s.validate()
+                guard let type=HKQuantityType.quantityType(forIdentifier:.stepCount) else {return}
+                let start=Date(timeIntervalSince1970:Double(s.start)),end=Date(timeIntervalSince1970:Double(s.end))
+                let metadata:[String:Any]=[HKMetadataKeySyncIdentifier:s.id.uuidString,HKMetadataKeySyncVersion:1]
+                objects.append(HKQuantitySample(type:type,quantity:HKQuantity(unit:.count(),doubleValue:Double(s.steps)),start:start,end:end,metadata:metadata))
+                types.insert(type)
+                if let kind=s.workout {
+                    let activity:HKWorkoutActivityType=kind == "walking" ? .walking : kind == "running" ? .running : .other
+                    let workout=HKWorkout(activityType:activity,start:start,end:end,duration:end.timeIntervalSince(start),totalEnergyBurned:nil,totalDistance:nil,metadata:[HKMetadataKeySyncIdentifier:s.id.uuidString+"-workout",HKMetadataKeySyncVersion:1])
+                    objects.append(workout);types.insert(HKObjectType.workoutType())
+                }
+            case .heart(let s):
+                try s.validate()
+                guard let type=HKQuantityType.quantityType(forIdentifier:.heartRate) else {return}
+                let time=Date(timeIntervalSince1970:Double(s.time))
+                let unit=HKUnit.count().unitDivided(by:HKUnit.minute())
+                objects.append(HKQuantitySample(type:type,quantity:HKQuantity(unit:unit,doubleValue:Double(s.bpm)),start:time,end:time,metadata:[HKMetadataKeySyncIdentifier:s.id.uuidString,HKMetadataKeySyncVersion:1]))
+                types.insert(type)
             }
-            try await store.requestAuthorization(toShare:[type],read:[])
-            guard store.authorizationStatus(for:type) == .sharingAuthorized else { status="Permiso de escritura no concedido.";return }
-            let sample=HKQuantitySample(type:type,quantity:HKQuantity(unit:.count(),doubleValue:Double(s.steps)),
-                start:Date(timeIntervalSince1970:Double(s.start)),end:Date(timeIntervalSince1970:Double(s.end)),
-                metadata:[HKMetadataKeySyncIdentifier:s.id.uuidString,HKMetadataKeySyncVersion:1])
-            try await store.save(sample)
-            session=nil;status="Sesión guardada en Apple Salud."
-        } catch { status="No se pudo guardar la sesión. Revisá los permisos." }
+            try await store.requestAuthorization(toShare:types,read:[])
+            guard types.allSatisfy({store.authorizationStatus(for:$0) == .sharingAuthorized}) else {status="Permiso de escritura no concedido.";return}
+            try await store.save(objects)
+            session=nil;status="Registro guardado en Apple Salud."
+        } catch {status="No se pudo guardar el registro. Revisá los permisos."}
     }
 }
