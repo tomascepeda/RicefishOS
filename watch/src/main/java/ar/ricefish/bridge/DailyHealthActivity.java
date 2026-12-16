@@ -24,7 +24,7 @@ public final class DailyHealthActivity extends TravelScreen {
         action("Preparar lecturas de pulso para Salud",()->new android.app.AlertDialog.Builder(this).setMessage("Copiar hasta diez lecturas de pulso de hoy al Historial para compartirlas después. Revisá que no coincidan con registros de otra app.").setNegativeButton("Cancelar",null).setPositiveButton("Preparar",(d,w)->preparePulse()).show());
         action("Sueño · registro",()->open(SleepDiaryActivity.class));
         action("Sensores / SpO₂",()->open(HealthSensorsActivity.class));
-        action("Borrar historial diario",()->new android.app.AlertDialog.Builder(this).setMessage("¿Detener seguimiento y borrar pasos y pulso diarios?").setNegativeButton("Cancelar",null).setPositiveButton("Borrar",(d,w)->{stopService(new Intent(this,DailyHealthService.class));store.clear();render();}).show());
+        action("Borrar historial diario",()->new android.app.AlertDialog.Builder(this).setMessage("¿Detener seguimiento y borrar pasos y pulso diarios?").setNegativeButton("Cancelar",null).setPositiveButton("Borrar",(d,w)->{stopService(new Intent(this,DailyHealthService.class));PlatformHealthActivity.prefs(this).edit().putBoolean("enabled",false).putBoolean("restore",false).remove("open").apply();store.clear();render();}).show());
         text("Cobertura parcial: no cuenta pasos anteriores al inicio ni garantiza medición con el reloj suspendido. No es monitor médico. Podés preparar lecturas de pulso para compartir; no se exporta el total diario de pasos por riesgo de solapamiento.",11,WatchUi.MUTED);
     }
     private void preparePulse(){
@@ -50,8 +50,8 @@ public final class DailyHealthActivity extends TravelScreen {
         StringBuilder s=new StringBuilder(store.status()).append("\n");
         LocalDate today=LocalDate.now();
         for(int i=0;i<7;i++){
-            String day=today.minusDays(i).toString();JSONObject row=store.day(day);if(i>0&&!row.has("steps")&&!row.has("pulse"))continue;
-            s.append("\n").append(i==0?"Hoy":day).append(" · ").append(row.optBoolean("stepObserved")?row.optLong("steps")+" pasos registrados":"Sin datos de pasos");
+            String day=today.minusDays(i).toString();JSONObject row=store.day(day);if(i>0&&!row.has("steps")&&!row.has("pulse")&&!row.has("platformSteps"))continue;
+            s.append("\n").append(i==0?"Hoy":day).append(" · ").append(DailyHealthStore.description(row));
             JSONArray samples=row.optJSONArray("pulse");if(samples!=null&&samples.length()>0){long sum=0;int n=0,lo=250,hi=0;for(int j=0;j<samples.length();j++){JSONObject x=samples.optJSONObject(j);if(x==null)continue;int bpm=x.optInt("bpm");if(bpm<20||bpm>250)continue;sum+=bpm;n++;lo=Math.min(lo,bpm);hi=Math.max(hi,bpm);}if(n>0)s.append("\nPulso muestreado: ").append(Math.round(sum/(double)n)).append(" lpm · ").append(lo).append("–").append(hi).append(" · ").append(n).append(" lecturas");}
             s.append("\n");
         }

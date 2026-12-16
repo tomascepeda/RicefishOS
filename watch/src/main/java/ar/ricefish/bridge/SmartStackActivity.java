@@ -21,7 +21,7 @@ public final class SmartStackActivity extends TravelScreen {
         for(int i=0;i<records("phone_events").length();i++){JSONObject row=records("phone_events").optJSONObject(i);if(row==null)continue;try{Instant t=Instant.parse(row.getString("start"));if(t.isAfter(Instant.ofEpochSecond(now))&&(earliest==null||t.isBefore(earliest))){next=row;earliest=t;}}catch(Exception ignored){}}
         if(next!=null)card("Calendario · copia local",next.optString("name")+"\n"+DateTimeFormatter.ofPattern("dd/MM HH:mm").withZone(ZoneId.systemDefault()).format(earliest),PhoneToolsActivity.class,WatchUi.ORANGE);
         JSONObject day=new DailyHealthStore(this).day(LocalDate.now().toString());
-        card("Actividad",day.optBoolean("stepObserved")?day.optLong("steps")+" pasos · cobertura parcial":"Sin seguimiento diario",DailyHealthActivity.class,WatchUi.GREEN);
+        card("Actividad",DailyHealthStore.description(day),DailyHealthActivity.class,WatchUi.GREEN);
         String weather=store("weather").getString("display","");String fetched=store("weather").getString("fetched","");
         if(!weather.isEmpty()){String[] lines=weather.split("\n");card("Clima · última consulta",(lines.length>1?lines[0]+"\n"+lines[1]:lines[0])+"\n"+fetched,TravelWeatherActivity.class,WatchUi.BLUE);}
         MediaSnapshot.Track track=MediaSnapshot.current();

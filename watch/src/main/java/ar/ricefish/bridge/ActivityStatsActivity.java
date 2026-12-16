@@ -38,10 +38,10 @@ public final class ActivityStatsActivity extends Activity {
         long steps=0,seconds=0,sum=0;int workouts=0,readings=0;
         for(var d:days){steps+=d.steps();seconds+=d.seconds();workouts+=d.workouts();readings+=d.readings();sum+=d.bpmSum();}
         if(period==1){
-            JSONObject daily=new DailyHealthStore(this).day(today.toString());boolean observed=daily.optBoolean("stepObserved");long ringSteps=observed?daily.optLong("steps"):steps;
+            JSONObject daily=new DailyHealthStore(this).day(today.toString());boolean observed=DailyHealthStore.observed(daily);long ringSteps=observed?DailyHealthStore.effectiveSteps(daily):steps;
             ActivityGoals goals=new ActivityGoals(this);ActivityRingsView rings=new ActivityRingsView(this,ringSteps,seconds,workouts,goals);
             LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(WatchUi.dp(this,130),WatchUi.dp(this,130));rp.gravity=Gravity.CENTER;body.addView(rings,rp);
-            WatchUi.add(body,WatchUi.text(this,(observed?"Pasos diarios parciales ":"Pasos de sesiones ")+ringSteps+"/"+goals.steps()+" · min "+seconds/60+"/"+goals.minutes()+" · sesiones "+workouts+"/"+goals.workouts(),12,WatchUi.INK));
+            WatchUi.add(body,WatchUi.text(this,(observed?(daily.has("platformSteps")?"Pasos Wear OS ":"Pasos diarios parciales "):"Pasos de sesiones ")+ringSteps+"/"+goals.steps()+" · min "+seconds/60+"/"+goals.minutes()+" · sesiones "+workouts+"/"+goals.workouts(),12,WatchUi.INK));
             WatchUi.add(body,WatchUi.action(this,"Editar metas",WatchUi.CARD,this::editGoals));
         }
         metric(String.format(Locale.getDefault(),"%,d",steps),"Pasos registrados",WatchUi.GREEN);
