@@ -5,7 +5,7 @@ import android.graphics.drawable.Drawable;
 
 /** Original vector symbols, no proprietary fonts or image assets. */
 final class WatchGlyph extends Drawable {
-    enum Kind { PHONE, MUSIC, STEPS, SHARE, APPS, LINK, FACE, SETTINGS, BELL, BATTERY, WIFI, SUN, BACK, HEART, CALCULATOR, WORLD, CURRENCY }
+    enum Kind { PHONE, MUSIC, STEPS, SHARE, APPS, LINK, FACE, SETTINGS, BELL, BATTERY, WIFI, SUN, BACK, HEART, CALCULATOR, WORLD, CURRENCY, FLIGHT }
     private final Kind kind;private final int color;
     private final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);
     WatchGlyph(Kind kind,int color){this.kind=kind;this.color=color;}
@@ -30,6 +30,7 @@ final class WatchGlyph extends Drawable {
             case CALCULATOR -> {c.drawRoundRect(10,5,38,43,5,5,p);c.drawRect(15,10,33,19,p);p.setStyle(Paint.Style.FILL);for(int y=0;y<3;y++)for(int x=0;x<3;x++)c.drawCircle(17+x*7,25+y*6,1.8f,p);}
             case WORLD -> {c.drawCircle(24,24,18,p);c.drawOval(16,6,32,42,p);line(c,6,24,42,24);line(c,10,15,38,15);line(c,10,33,38,33);}
             case CURRENCY -> {line(c,7,15,39,15);line(c,39,15,32,8);line(c,39,15,32,22);line(c,41,33,9,33);line(c,9,33,16,26);line(c,9,33,16,40);}
+            case FLIGHT -> {line(c,24,6,24,40);line(c,24,15,6,27);line(c,24,15,42,27);line(c,24,33,15,39);line(c,24,33,33,39);}
             case BACK -> {line(c,29,10,15,24);line(c,15,24,29,38);}
         }
         c.restore();
