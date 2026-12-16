@@ -2,6 +2,7 @@ import Foundation
 import CoreBluetooth
 import Combine
 import AVFoundation
+import UIKit
 
 final class PhoneLink:NSObject,ObservableObject,CBCentralManagerDelegate,CBPeripheralDelegate {
     struct Watch:Identifiable {let id:UUID;let name:String;let peripheral:CBPeripheral}
@@ -82,7 +83,7 @@ final class PhoneLink:NSObject,ObservableObject,CBCentralManagerDelegate,CBPerip
         guard error==nil,let data=c.value else{fail("Lectura rechazada; verificá el vínculo.");return}
         guard let cmd=PhoneFrames.command(data),cmd.sequence>lastSeq else{return}
         lastSeq=cmd.sequence
-        let ok=cmd.kind==1 ? ring() : (capture?() ?? false)
+        let ok=UIApplication.shared.applicationState == .active && (cmd.kind==1 ? ring() : (capture?() ?? false))
         send(["kind":"ack","seq":Int(cmd.sequence),"ok":ok])
     }
     func send(_ object:[String:Any]){
@@ -99,7 +100,7 @@ final class PhoneLink:NSObject,ObservableObject,CBCentralManagerDelegate,CBPerip
         if index==frames.count{sending=false;frames=[];index=0;status="Transferencia confirmada."}else{write(p,c)}
     }
     private func ring()->Bool{
-        guard allowRing,Date().timeIntervalSince(lastRing)>8 else{return false}
+        guard allowRing,UIApplication.shared.applicationState == .active,Date().timeIntervalSince(lastRing)>8 else{return false}
         do{
             let sampleRate=16000,count=sampleRate*3
             var wave=Data()
