@@ -32,6 +32,17 @@
         </service>
         <service android:name=".WorkoutService" android:exported="false" android:foregroundServiceType="health|location"/>
         <service android:name=".BridgeService" android:exported="false" android:foregroundServiceType="connectedDevice"/>
+        <activity android:name=".TravelModeActivity" android:exported="false"/>
+        <activity android:name=".TranslateActivity" android:exported="false"/>
+        <activity android:name=".TicketsActivity" android:exported="false"/>
+        <activity android:name=".ExpensesActivity" android:exported="false"/>
+        <activity android:name=".TravelWeatherActivity" android:exported="false"/>
+        <activity android:name=".CompassActivity" android:exported="false"/>
+        <activity android:name=".ItineraryActivity" android:exported="false"/>
+        <activity android:name=".EmergencyActivity" android:exported="false"/>
+        <activity android:name=".UnitsActivity" android:exported="false"/>
+        <activity android:name=".JetLagActivity" android:exported="false"/>
+        <activity android:name=".TipsActivity" android:exported="false"/>
         <activity android:name=".FlightActivity" android:exported="false"/>
         <activity android:name=".CalculatorActivity" android:exported="false"/>
         <activity android:name=".WorldClockActivity" android:exported="false"/>
