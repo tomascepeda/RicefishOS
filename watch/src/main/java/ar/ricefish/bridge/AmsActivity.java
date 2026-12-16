@@ -85,7 +85,7 @@ public final class AmsActivity extends TravelScreen {
             else setup();
         });}
         @Override public void onCharacteristicWrite(BluetoothGatt g,BluetoothGattCharacteristic c,int s){post(g,()->{
-            int op=operation;operation=0;main.removeCallbacks(timeout);
+            int op=operation;if(op!=1&&op!=2&&op!=4)return;if(!c.getUuid().equals(op==1?Ams.UPDATE:op==2?Ams.ATTRIBUTE:Ams.REMOTE))return;operation=0;main.removeCallbacks(timeout);
             if(s!=BluetoothGatt.GATT_SUCCESS){if(op==2){readKey=-1;status.setText("No se pudo recuperar atributo completo");pump();}else if(op==4){status.setText("Comando rechazado");pump();}else failure("Registro AMS rechazado");return;}
             if(op==1){stage++;setup();}
             else if(op==2){operation=3;arm(10000);if(!g.readCharacteristic(attribute)){operation=0;readKey=-1;main.removeCallbacks(timeout);pump();}}
@@ -120,12 +120,12 @@ public final class AmsActivity extends TravelScreen {
     private void apply(int key,String value){
         String v=value.trim();if(v.length()>200)v=v.substring(0,200);
         switch(key){
-            case 0 -> {if(!app.equals(v)){title="";artist="";album="";duration=-1;position=null;}app=v;}
+            case 0 -> {if(!app.isEmpty()&&!app.equals(v)){title="";artist="";album="";duration=-1;position=null;}app=v;}
             case 1 -> {try{position=AmsPlayback.parse(v,SystemClock.elapsedRealtime());}catch(IllegalArgumentException e){position=null;}}
             case 2 -> {try{double x=Double.parseDouble(v);volume=Double.isFinite(x)&&x>=0&&x<=1?x:-1;}catch(IllegalArgumentException e){volume=-1;}}
             case 32 -> artist=v;
             case 33 -> album=v;
-            case 34 -> {if(!title.equals(v)){position=null;duration=-1;}title=v;}
+            case 34 -> {if(!title.isEmpty()&&!title.equals(v)){position=null;duration=-1;}title=v;}
             case 35 -> {try{duration=AmsPlayback.duration(v);}catch(IllegalArgumentException e){duration=-1;}}
             default -> {}
         }
@@ -139,6 +139,6 @@ public final class AmsActivity extends TravelScreen {
     private void renderTrack(){if(track==null)return;player.setText(app.isEmpty()?"Apple Media Service":app);track.setText(title.isEmpty()?"Sin pista":title+(artist.isEmpty()?"":"\n"+artist)+(album.isEmpty()?"":"\n"+album));renderProgress();}
     private String time(double n){long s=(long)n;return String.format(Locale.ROOT,"%d:%02d",s/60,s%60);}
     private void renderProgress(){if(progress==null)return;double elapsed=position==null?-1:position.at(SystemClock.elapsedRealtime(),duration);bar.setProgress(elapsed<0||duration<=0?0:(int)(elapsed/duration*1000));String state=position==null?"":position.state()==0?" · pausa":position.state()==1?" · reproduciendo":" · buscando";progress.setText((elapsed<0?"—":time(elapsed))+" / "+(duration<=0?"—":time(duration))+state+(volume<0?"":"\nVolumen "+Math.round(volume*100)+"%"));}
-    @Override protected void onResume(){super.onResume();visible=true;main.post(tick);}
+    @Override protected void onResume(){super.onResume();visible=true;main.removeCallbacks(tick);main.post(tick);}
     @Override protected void onStop(){visible=false;peer=null;close();status.setText("Sesión cerrada");super.onStop();}
 }
