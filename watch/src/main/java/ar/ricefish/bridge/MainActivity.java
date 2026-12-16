@@ -16,7 +16,7 @@ public final class MainActivity extends Activity {
     private boolean bound,started;
     private TextView status,events;
     private LinearLayout devices;
-    private Switch background,preview;
+    private Switch background,preview,alerts;
     private final Runnable refresh=new Runnable(){public void run(){
         if(!started)return;
         if(bridge!=null){status.setText(bridge.state());events.setText(bridge.events());}
@@ -26,7 +26,7 @@ public final class MainActivity extends Activity {
         public void onServiceConnected(ComponentName n,IBinder b){
             if(!started)return;
             bridge=((BridgeService.LocalBinder)b).service();bridge.setVisible(true);
-            background.setChecked(bridge.isBackground());preview.setChecked(false);
+            background.setChecked(bridge.isBackground());alerts.setChecked(bridge.isAlerts());preview.setChecked(false);
         }
         public void onServiceDisconnected(ComponentName n){bridge=null;status.setText("Servicio desconectado");}
     };
@@ -37,10 +37,12 @@ public final class MainActivity extends Activity {
         status=new TextView(this);events=new TextView(this);body.addView(status);
         background=new Switch(this);background.setText("Mantener conexión");body.addView(background);
         background.setOnCheckedChangeListener((v,on)->{if(bridge!=null)bridge.setBackground(on);});
+        alerts=new Switch(this);alerts.setText("Avisos en segundo plano");body.addView(alerts);
+        alerts.setOnCheckedChangeListener((v,on)->{if(bridge!=null)bridge.setAlerts(on);});
         preview=new Switch(this);preview.setText("Texto privado (solo aquí)");body.addView(preview);
         preview.setOnCheckedChangeListener((v,on)->{if(bridge!=null)bridge.setPreview(on);});
         Button disconnect=new Button(this);disconnect.setText("Desconectar");body.addView(disconnect);
-        disconnect.setOnClickListener(v->{if(bridge!=null)bridge.stopSession();preview.setChecked(false);background.setChecked(false);});
+        disconnect.setOnClickListener(v->{if(bridge!=null)bridge.stopSession();preview.setChecked(false);background.setChecked(false);alerts.setChecked(false);});
         Button pair=new Button(this);pair.setText("Vincular / Bluetooth");body.addView(pair);
         pair.setOnClickListener(v->startActivity(new Intent(this,PairingActivity.class)));
         devices=new LinearLayout(this);devices.setOrientation(1);body.addView(devices);body.addView(events);
