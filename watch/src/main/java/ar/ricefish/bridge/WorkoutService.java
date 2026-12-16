@@ -86,7 +86,7 @@ public final class WorkoutService extends Service implements SensorEventListener
             if(gps==null)gps=new GpsTrack();else gps.breakSegment();gpsStart=SystemClock.elapsedRealtime();
             locations.requestLocationUpdates(LocationManager.GPS_PROVIDER,5000L,3f,this,Looper.getMainLooper());
             gpsRegistered=true;gpsProviderEnabled=true;
-        }catch(RuntimeException ex){gps=null;gpsStatus="No se pudo iniciar GPS";}
+        }catch(RuntimeException ex){if(gps!=null)gps.breakSegment();gpsStatus="No se pudo iniciar GPS";}
     }
     @Override public void onLocationChanged(Location l){
         if(!running||counter.paused()||!gpsRegistered||!gpsProviderEnabled||gps==null)return;
