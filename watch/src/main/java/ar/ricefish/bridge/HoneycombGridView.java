@@ -21,18 +21,19 @@ final class HoneycombGridView extends android.view.ViewGroup {
             }
         });
     }
-    void addIcon(String name,Drawable icon,int color,Runnable click){
+    void addIcon(String name,Drawable icon,int color,Runnable click,Runnable edit){
         ImageButton b=new ImageButton(getContext());b.setImageDrawable(icon);
         b.setBackground(WatchUi.ripple(getContext(),color,32));b.setContentDescription(name);b.setTooltipText(name);
         b.setScaleType(android.widget.ImageView.ScaleType.FIT_CENTER);
         int pad=WatchUi.dp(getContext(),12);b.setPadding(pad,pad,pad,pad);
         b.setOnClickListener(v->{v.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);click.run();});
+        b.setOnLongClickListener(v->{v.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);edit.run();return true;});
         icons.add(b);addView(b);requestLayout();
     }
     private void clamp(){
-        float limitX=WatchUi.dp(getContext(),92)*zoom;
-        float rows=(icons.size()+3)/4f;
-        float limitY=Math.max(WatchUi.dp(getContext(),76),WatchUi.dp(getContext(),25)*rows)*zoom;
+        float limitX=0,limitY=0,spacing=WatchUi.dp(getContext(),68)*zoom;
+        for(int i=0;i<icons.size();i++){HoneycombLayout.Point p=HoneycombLayout.point(i,icons.size(),spacing);limitX=Math.max(limitX,Math.abs(p.x()));limitY=Math.max(limitY,Math.abs(p.y()));}
+        limitX+=WatchUi.dp(getContext(),12);limitY+=WatchUi.dp(getContext(),12);
         offsetX=HoneycombLayout.clamp(offsetX,limitX);offsetY=HoneycombLayout.clamp(offsetY,limitY);
     }
     @Override protected void onMeasure(int ws,int hs){
