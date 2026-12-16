@@ -25,9 +25,11 @@ public final class DashboardActivity extends Activity {
     private final LinkedHashMap<String,Runnable> recent=new LinkedHashMap<>();
     private final LinkedHashMap<String,WatchGlyph.Kind> recentGlyph=new LinkedHashMap<>();
     private int faceStyle;
+    private AppPreferences appPrefs;
     private int dp(float n){return WatchUi.dp(this,n);}
     @Override public void onCreate(Bundle saved){
         super.onCreate(saved);
+        appPrefs=new AppPreferences(this);
         faceStyle=getPreferences(MODE_PRIVATE).getInt("face",0);
         scroll=new ScrollView(this);scroll.setFillViewport(true);scroll.setVerticalScrollBarEnabled(false);scroll.setBackgroundColor(Color.BLACK);
         body=new LinearLayout(this);body.setOrientation(1);body.setGravity(Gravity.CENTER_HORIZONTAL);
@@ -57,7 +59,11 @@ public final class DashboardActivity extends Activity {
         if(recent.size()>6){String first=recent.keySet().iterator().next();recent.remove(first);recentGlyph.remove(first);}
     }
     private void showDock(){
-        reset("dock");body.addView(WatchUi.heading(this,"Recientes"));
+        reset("dock");body.addView(WatchUi.heading(this,"Favoritos"));
+        List<App> apps=catalog();List<String> favorites=AppOrder.favorites(ids(apps),appPrefs.favorites(),256);
+        if(favorites.isEmpty())WatchUi.add(body,center("Mantené pulsada una app para agregarla",12,WatchUi.MUTED));
+        for(App a:apps)if(favorites.contains(a.id()))addAppRow(a);
+        body.addView(WatchUi.heading(this,"Recientes"));
         ArrayList<String> names=new ArrayList<>(recent.keySet());Collections.reverse(names);
         if(names.isEmpty())WatchUi.add(body,center("Las apps que abras aparecerán aquí",13,WatchUi.MUTED));
         for(String name:names){
@@ -92,35 +98,76 @@ public final class DashboardActivity extends Activity {
         b.setContentDescription(label);b.setTooltipText(label);b.setOnClickListener(v->click.run());
         LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(dp(diameter),dp(diameter));p.setMargins(dp(3),dp(4),dp(3),dp(4));row.addView(b,p);
     }
-    private record App(String name,WatchGlyph.Kind kind,int color,Runnable click){}
-    private void showApps(){
-        reset("apps");body.addView(WatchUi.heading(this,"Apps"));
-        ArrayList<App> apps=new ArrayList<>(List.of(
-            new App("iPhone",WatchGlyph.Kind.PHONE,WatchUi.GREEN,()->open(MainActivity.class)),
-            new App("Música",WatchGlyph.Kind.MUSIC,WatchUi.RED,()->open(MediaActivity.class)),
-            new App("Actividad",WatchGlyph.Kind.STEPS,0xff249d4b,()->open(StepSessionActivity.class)),
-            new App("Enviar pasos",WatchGlyph.Kind.SHARE,WatchUi.BLUE,()->open(StepTransferActivity.class)),
-            new App("Reloj",WatchGlyph.Kind.FACE,0xff434348,this::showFace),
-            new App("Bluetooth",WatchGlyph.Kind.LINK,WatchUi.BLUE,()->open(PairingActivity.class)),
-            new App("Ajustes",WatchGlyph.Kind.SETTINGS,0xff68686e,this::showSettings),
-            new App("Esferas",WatchGlyph.Kind.FACE,WatchUi.ORANGE,this::showFacePicker),
-            new App("Pulso",WatchGlyph.Kind.HEART,WatchUi.RED,()->open(HeartRateActivity.class)),
-            new App("Temporizador",WatchGlyph.Kind.FACE,WatchUi.ORANGE,()->open(ClockToolsActivity.class)),
-            new App("Linterna",WatchGlyph.Kind.SUN,0xff68686e,()->open(FlashlightActivity.class))));
-        HoneycombGridView grid=new HoneycombGridView(this);
-        for(App app:apps)grid.addIcon(app.name(),new WatchGlyph(app.kind(),Color.WHITE),app.color(),app.click());
+    private record App(String id,String name,Drawable icon,int color,Runnable click){}
+    private App internal(String id,String name,WatchGlyph.Kind kind,int color,Runnable click){
+        return new App("builtin:"+id,name,new WatchGlyph(kind,Color.WHITE),color,click);
+    }
+    private List<App> catalog(){
+        ArrayList<App> apps=new ArrayList<>(Arrays.asList(
+            internal("phone","iPhone",WatchGlyph.Kind.PHONE,WatchUi.GREEN,()->open(MainActivity.class)),
+            internal("music","Música",WatchGlyph.Kind.MUSIC,WatchUi.RED,()->open(MediaActivity.class)),
+            internal("activity","Actividad",WatchGlyph.Kind.STEPS,0xff249d4b,()->open(StepSessionActivity.class)),
+            internal("share","Enviar pasos",WatchGlyph.Kind.SHARE,WatchUi.BLUE,()->open(StepTransferActivity.class)),
+            internal("clock","Reloj",WatchGlyph.Kind.FACE,0xff434348,this::showFace),
+            internal("bluetooth","Bluetooth",WatchGlyph.Kind.LINK,WatchUi.BLUE,()->open(PairingActivity.class)),
+            internal("settings","Ajustes",WatchGlyph.Kind.SETTINGS,0xff68686e,this::showSettings),
+            internal("faces","Esferas",WatchGlyph.Kind.FACE,WatchUi.ORANGE,this::showFacePicker),
+            internal("heart","Pulso",WatchGlyph.Kind.HEART,WatchUi.RED,()->open(HeartRateActivity.class)),
+            internal("timer","Temporizador",WatchGlyph.Kind.FACE,WatchUi.ORANGE,()->open(ClockToolsActivity.class)),
+            internal("light","Linterna",WatchGlyph.Kind.SUN,0xff68686e,()->open(FlashlightActivity.class))));
         Intent query=new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER);
         List<ResolveInfo> installed=new ArrayList<>(getPackageManager().queryIntentActivities(query,0));
         installed.sort(new ResolveInfo.DisplayNameComparator(getPackageManager()));
-        int added=0;
         for(ResolveInfo info:installed){
-            if(info.activityInfo.packageName.equals(getPackageName()))continue;
-            if(added++>=16)break;
-            grid.addIcon(info.loadLabel(getPackageManager()).toString(),info.loadIcon(getPackageManager()),WatchUi.CARD,()->launchInstalled(info));
+            if(info.activityInfo.packageName.equals(getPackageName())||apps.size()>=256)continue;
+            String id=new ComponentName(info.activityInfo.packageName,info.activityInfo.name).flattenToString();
+            apps.add(new App(id,info.loadLabel(getPackageManager()).toString(),info.loadIcon(getPackageManager()),WatchUi.CARD,()->launchInstalled(info)));
         }
-        body.addView(grid,new LinearLayout.LayoutParams(-1,dp(210)));
-        WatchUi.add(body,WatchUi.action(this,"Todas las apps",WatchUi.CARD,this::showInstalled));
+        LinkedHashMap<String,App> byId=new LinkedHashMap<>();
+        for(App a:apps)byId.put(a.id(),a);
+        ArrayList<App> result=new ArrayList<>();
+        for(String id:AppOrder.reconcile(appPrefs.order(),new ArrayList<>(byId.keySet())))result.add(byId.get(id));
+        return result;
+    }
+    private List<String> ids(List<App> apps){ArrayList<String> result=new ArrayList<>();for(App a:apps)result.add(a.id());return result;}
+    private void showApps(){
+        reset("apps");body.addView(WatchUi.heading(this,"Apps"));
+        List<App> apps=catalog();
+        if(appPrefs.listMode()){
+            for(App a:apps)addAppRow(a);
+        }else{
+            HoneycombGridView grid=new HoneycombGridView(this);
+            for(App a:apps.subList(0,Math.min(apps.size(),48)))grid.addIcon(a.name(),a.icon(),a.color(),a.click(),()->showEdit(a.id()));
+            body.addView(grid,new LinearLayout.LayoutParams(-1,dp(210)));
+            if(apps.size()>48)WatchUi.add(body,center("Primeras 48 apps · lista completa disponible",11,WatchUi.MUTED));
+        }
+        WatchUi.add(body,WatchUi.action(this,appPrefs.listMode()?"Vista de cuadrícula":"Vista de lista",WatchUi.CARD,()->{appPrefs.listMode(!appPrefs.listMode());showApps();}));
+        WatchUi.add(body,WatchUi.action(this,"Editar apps",WatchUi.CARD,()->showEdit(null)));
         WatchUi.add(body,WatchUi.action(this,"Volver al reloj",WatchUi.CARD,this::showFace));
+    }
+    private void addAppRow(App a){
+        Button row=WatchUi.action(this,a.name(),WatchUi.CARD,a.click());row.setGravity(Gravity.CENTER_VERTICAL);
+        Drawable icon=a.icon();icon.setBounds(0,0,dp(28),dp(28));row.setCompoundDrawables(icon,null,null,null);row.setCompoundDrawablePadding(dp(10));
+        row.setOnLongClickListener(v->{showEdit(a.id());return true;});WatchUi.add(body,row);
+    }
+    private void showEdit(String selected){
+        reset("editApps");body.addView(WatchUi.heading(this,"Organizar apps"));
+        List<App> apps=catalog();List<String> order=ids(apps);
+        if(selected!=null){
+            for(App a:apps)if(a.id().equals(selected)){
+                WatchUi.add(body,center(a.name(),16,WatchUi.INK));
+                WatchUi.add(body,WatchUi.action(this,"Subir posición",WatchUi.CARD,()->{appPrefs.saveOrder(AppOrder.move(order,selected,-1));showEdit(selected);}));
+                WatchUi.add(body,WatchUi.action(this,"Bajar posición",WatchUi.CARD,()->{appPrefs.saveOrder(AppOrder.move(order,selected,1));showEdit(selected);}));
+                WatchUi.add(body,WatchUi.action(this,appPrefs.favorites().contains(selected)?"Quitar de favoritos":"Agregar a favoritos",0xff235b35,()->{appPrefs.favorite(selected,!appPrefs.favorites().contains(selected));showEdit(selected);}));
+                break;
+            }
+            WatchUi.add(body,WatchUi.action(this,"Todas las apps",WatchUi.CARD,()->showEdit(null)));
+        }else{
+            Set<String> fav=appPrefs.favorites();
+            for(App a:apps)WatchUi.add(body,WatchUi.action(this,(order.indexOf(a.id())+1)+". "+a.name()+(fav.contains(a.id())?" ★":""),WatchUi.CARD,()->showEdit(a.id())));
+            WatchUi.add(body,WatchUi.action(this,"Restablecer organización",0xff572020,()->new android.app.AlertDialog.Builder(this).setMessage("¿Restablecer orden y favoritos?").setNegativeButton("Cancelar",null).setPositiveButton("Restablecer",(d,w)->{appPrefs.reset();showApps();}).show()));
+        }
+        WatchUi.add(body,WatchUi.action(this,"Listo",WatchUi.CARD,this::showApps));
     }
     private void launchInstalled(ResolveInfo info){
         try{
@@ -218,5 +265,5 @@ public final class DashboardActivity extends Activity {
         }
         return super.dispatchTouchEvent(e);
     }
-    @Override public void onBackPressed(){if(screen.equals("installed"))showApps();else if(screen.equals("homeChoice"))showSettings();else if(screen.equals("settings"))showApps();else if(!screen.equals("face"))showFace();else super.onBackPressed();}
+    @Override public void onBackPressed(){if(screen.equals("installed"))showApps();else if(screen.equals("editApps"))showApps();else if(screen.equals("homeChoice"))showSettings();else if(screen.equals("settings"))showApps();else if(!screen.equals("face"))showFace();else super.onBackPressed();}
 }
