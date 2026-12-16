@@ -1,7 +1,8 @@
-# RicefishOS — 0.4.0-dev
+# RicefishOS — 0.5.0-dev
 Experimental stock-based firmware project for TicWatch E3 (ricefish). **Not a flashable ROM.** No proprietary firmware distributed.
 
-## New in 0.4
+## New in 0.5
+- Explicit BLE sharing of a captured step session to a selected bonded peer, encrypted read, 60-second window. iOS scans and receives; HealthKit save still requires approval. Physical interoperability unverified.
 - Explicit step session capture and manual JSON export, iOS companion with opt-in HealthKit import. See [iOS setup](ios/README.md). No automatic sync.
 - Opt-in foreground Bluetooth service with ongoing generic notification, explicit stop and capped exponential retry. Does not restart after process death.
 - Time-limited BLE ANCS solicitation on API 29+; pairing remains experimental and OS-controlled.
@@ -28,7 +29,7 @@ This computes SHA-256 and checks device metadata, not authenticity. The optional
 ## Next
 - Validate pairing, encrypted ANCS link, service changes and previews on hardware.
 - Verify service solicitation and opt-in background operation on hardware; profile battery, test pairing and service changes.
-- Validate the manual iOS HealthKit companion and implement authenticated BLE transfer; media remains pending.
+- Validate the manual iOS HealthKit companion and encrypted BLE transfer on hardware; media remains pending.
 - Verify matching stock OTA, partition layout, AVB and tested recovery before generating a full image.
 
 References: [ANCS](https://developer.apple.com/library/archive/documentation/CoreBluetooth/Reference/AppleNotificationCenterServiceSpecification/), [ricefish recovery tree](https://github.com/ONE-WearOS/device_mobvoi_ricefish), [OneOS Wear](https://wear.onetm.ovh/en/OneOSWear/downloads/ricefish/). Not affiliated with Apple, Google or Mobvoi.
