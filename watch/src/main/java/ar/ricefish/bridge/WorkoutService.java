@@ -24,15 +24,17 @@ public final class WorkoutService extends Service implements SensorEventListener
     private WorkoutCounter counter;
     private String sessionId,kind,message="Iniciá una sesión de hasta una hora.";
     private boolean running,registered;
-    private long lastNotification;
-    private final Runnable timeout=new Runnable(){public void run(){if(!running)return;if(counter.expired(SystemClock.elapsedRealtime()))finishSession(true,"Límite de una hora");else main.postDelayed(this,1000);}};
+    
+    private final Runnable timeout=new Runnable(){public void run(){if(!running)return;if(counter.expired(SystemClock.elapsedRealtime()))finishSession(true,"Límite de una hora");else main.postDelayed(this,15000);}};
     public final class LocalBinder extends Binder {WorkoutService service(){return WorkoutService.this;}}
     @Override public IBinder onBind(Intent intent){return binder;}
     @Override public void onCreate(){
         super.onCreate();sensors=getSystemService(SensorManager.class);
         NotificationManager nm=getSystemService(NotificationManager.class);
         nm.createNotificationChannel(new NotificationChannel(CHANNEL,"Entrenamiento activo",NotificationManager.IMPORTANCE_LOW));
-        message=getSharedPreferences("workout_status",MODE_PRIVATE).getString("message",message);
+        var prefs=getSharedPreferences("workout_status",MODE_PRIVATE);
+        message=prefs.getBoolean("active",false)?"Sesión interrumpida; no se guardaron datos parciales":prefs.getString("message",message);
+        prefs.edit().putBoolean("active",false).putString("message",message).apply();
     }
     @Override public int onStartCommand(Intent intent,int flags,int startId){
         if(intent==null){if(!running)stopSelf(startId);return START_NOT_STICKY;}
@@ -58,7 +60,7 @@ public final class WorkoutService extends Service implements SensorEventListener
             if(Build.VERSION.SDK_INT>=29&&checkSelfPermission(Manifest.permission.ACTIVITY_RECOGNITION)!=PackageManager.PERMISSION_GRANTED){finishSession(false,"Permiso de actividad requerido");return;}
             Sensor sensor=sensors==null?null:sensors.getDefaultSensor(Sensor.TYPE_STEP_COUNTER);
             if(sensor==null||!sensors.registerListener(this,sensor,SensorManager.SENSOR_DELAY_NORMAL)){finishSession(false,"Sensor de pasos no disponible");return;}
-            registered=true;lastNotification=0;main.post(timeout);
+            registered=true;getSharedPreferences("workout_status",MODE_PRIVATE).edit().putBoolean("active",true).apply();main.post(timeout);
         }catch(RuntimeException ex){finishSession(false,"No se pudo iniciar el servicio de actividad");}
     }
     boolean running(){return running;}
@@ -74,8 +76,7 @@ public final class WorkoutService extends Service implements SensorEventListener
         if(result==WorkoutCounter.Result.RESET||result==WorkoutCounter.Result.LIMIT){finishSession(false,"Contador reiniciado o fuera del límite; sesión descartada");return;}
         if(result==WorkoutCounter.Result.INVALID)return;
         message="Entrenamiento activo · "+counter.steps()+" pasos";
-        long now=SystemClock.elapsedRealtime();
-        if(now-lastNotification>=15000){lastNotification=now;getSystemService(NotificationManager.class).notify(NOTIFICATION,notification());}
+
     }
     @Override public void onAccuracyChanged(Sensor sensor,int accuracy){}
     private Notification notification(){
@@ -110,13 +111,13 @@ public final class WorkoutService extends Service implements SensorEventListener
             }
         }
         counter=null;
-        getSharedPreferences("workout_status",MODE_PRIVATE).edit().putString("message",message).apply();
+        getSharedPreferences("workout_status",MODE_PRIVATE).edit().putBoolean("active",false).putString("message",message).apply();
         stopForeground(STOP_FOREGROUND_REMOVE);stopSelf();
     }
     @Override public void onDestroy(){
         main.removeCallbacksAndMessages(null);
         if(registered&&sensors!=null)sensors.unregisterListener(this);
-        if(running)getSharedPreferences("workout_status",MODE_PRIVATE).edit().putString("message","Sesión interrumpida; no se guardaron datos parciales").apply();
+        if(running)getSharedPreferences("workout_status",MODE_PRIVATE).edit().putBoolean("active",false).putString("message","Sesión interrumpida; no se guardaron datos parciales").apply();
         running=false;registered=false;super.onDestroy();
     }
 }
