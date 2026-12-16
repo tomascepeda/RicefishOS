@@ -60,6 +60,7 @@
         <activity android:name=".FacePreviewActivity" android:exported="false"/>
         <activity android:name=".PairingActivity" android:exported="false"/>
         <activity android:name=".MediaReceiveActivity" android:exported="false"/>
+        <activity android:name=".AmsActivity" android:exported="false"/>
         <activity android:name=".MediaActivity" android:exported="false"/>
         <activity android:name=".StepTransferActivity" android:exported="false"/>
         <activity android:name=".StepSessionActivity" android:exported="false"/>
