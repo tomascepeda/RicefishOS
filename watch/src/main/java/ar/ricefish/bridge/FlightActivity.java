@@ -15,7 +15,7 @@ import java.util.concurrent.*;
 
 public final class FlightActivity extends Activity {
     private SharedPreferences prefs;
-    private LinearLayout body,results,favorites;
+    private LinearLayout body,results,favorites,pinned;
     private EditText number;
     private TextView status;
     private Button dateButton,search;
@@ -33,9 +33,27 @@ public final class FlightActivity extends Activity {
         WatchUi.add(body,WatchUi.action(this,"Guardar favorito",WatchUi.CARD,this::saveFavorite));
         status=WatchUi.text(this,"Fecha local de salida del vuelo.",12,WatchUi.MUTED);WatchUi.add(body,status);
         results=new LinearLayout(this);results.setOrientation(1);body.addView(results);
+        pinned=new LinearLayout(this);pinned.setOrientation(1);body.addView(pinned);renderPinned();
         favorites=new LinearLayout(this);favorites.setOrientation(1);body.addView(favorites);renderFavorites();
         WatchUi.add(body,WatchUi.action(this,"Configurar proveedor",WatchUi.CARD,this::configure));
-        WatchUi.add(body,WatchUi.text(this,"Datos informativos de AeroDataBox. Confirmá horarios y puerta con la aerolínea. Actualización manual; no alertas automáticas.",11,WatchUi.MUTED));
+        WatchUi.add(body,WatchUi.text(this,"Datos informativos de AeroDataBox. Confirmá horarios y puerta con la aerolínea. Alertas opcionales cada 30 minutos aproximadamente.",11,WatchUi.MUTED));
+    }
+    @Override protected void onResume(){super.onResume();if(pinned!=null)renderPinned();}
+    private void renderPinned(){
+        pinned.removeAllViews();JSONObject row=PinnedFlight.read(this);
+        if(row==null)return;
+        pinned.addView(WatchUi.heading(this,"Vuelo en esfera"));
+        WatchUi.add(pinned,WatchUi.text(this,row.optString("number")+" · "+row.optString("origin")+" → "+row.optString("destination"),16,WatchUi.INK));
+        long now=Instant.now().getEpochSecond();
+        WatchUi.add(pinned,WatchUi.text(this,FlightCountdown.label(row.optLong("departure"),now,row.optLong("fetched"),row.optString("status")),13,WatchUi.BLUE));
+        WatchUi.add(pinned,WatchUi.text(this,"Puerta "+row.optString("gate","—")+" · "+row.optString("status"),12,WatchUi.MUTED));
+        WatchUi.add(pinned,WatchUi.action(this,"Consultar fijado",WatchUi.CARD,()->{number.setText(row.optString("number"));date=LocalDate.parse(row.optString("date"));dateButton.setText(date.toString());lookup();}));
+        boolean enabled=row.optLong("alertsUntil")>now;
+        WatchUi.add(pinned,WatchUi.action(this,enabled?"Detener alertas":"Activar alertas",WatchUi.CARD,()->{
+            if(enabled){PinnedFlight.stopAlerts(this);renderPinned();return;}
+            new AlertDialog.Builder(this).setMessage("Consultar cada 30 minutos aproximadamente, hasta 24 horas. Consume datos y cuota de la API. ¿Activar?").setNegativeButton("Cancelar",null).setPositiveButton("Activar",(d,w)->{if(!PinnedFlight.enableAlerts(this))Toast.makeText(this,"Disponible para salidas dentro de las próximas 24 horas",Toast.LENGTH_LONG).show();renderPinned();}).show();
+        }));
+        WatchUi.add(pinned,WatchUi.action(this,"Quitar de esfera",WatchUi.CARD,()->{PinnedFlight.clear(this);renderPinned();}));
     }
     private void pickDate(){new DatePickerDialog(this,(v,y,m,d)->{date=LocalDate.of(y,m+1,d);dateButton.setText(date.toString());},date.getYear(),date.getMonthValue()-1,date.getDayOfMonth()).show();}
     private FlightQuery query(){return new FlightQuery(number.getText().toString(),date.toString());}
@@ -54,11 +72,11 @@ public final class FlightActivity extends Activity {
         LinearLayout panel=new LinearLayout(this);panel.setOrientation(1);
         EditText host=new EditText(this);host.setHint("https://servidor/v1/flights");host.setSingleLine(true);host.setInputType(android.text.InputType.TYPE_CLASS_TEXT|android.text.InputType.TYPE_TEXT_VARIATION_URI);host.setText(prefs.getString("endpoint",""));panel.addView(host);
         EditText token=new EditText(this);token.setHint("Token de acceso");token.setSingleLine(true);token.setInputType(android.text.InputType.TYPE_CLASS_TEXT|android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD);panel.addView(token);
-        AlertDialog dialog=new AlertDialog.Builder(this).setTitle("Servidor de vuelos").setView(panel).setNegativeButton("Cancelar",null).setNeutralButton("Borrar",(d,w)->{prefs.edit().remove("endpoint").remove("token").apply();results.removeAllViews();status.setText("Proveedor no configurado");}).setPositiveButton("Guardar",null).create();
+        AlertDialog dialog=new AlertDialog.Builder(this).setTitle("Servidor de vuelos").setView(panel).setNegativeButton("Cancelar",null).setNeutralButton("Borrar",(d,w)->{PinnedFlight.clear(this);renderPinned();prefs.edit().remove("endpoint").remove("token").apply();results.removeAllViews();status.setText("Proveedor no configurado");}).setPositiveButton("Guardar",null).create();
         dialog.setOnShowListener(d->dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{
             try{String url=host.getText().toString().trim(),key=token.getText().toString().trim();validateEndpoint(url);
                 if(!key.matches("[A-Za-z0-9_-]{32,128}"))throw new IllegalArgumentException();
-                prefs.edit().putString("endpoint",url).putString("token",key).apply();results.removeAllViews();status.setText("Proveedor configurado");dialog.dismiss();
+                PinnedFlight.clear(this);renderPinned();prefs.edit().putString("endpoint",url).putString("token",key).apply();results.removeAllViews();status.setText("Proveedor configurado");dialog.dismiss();
             }catch(Exception e){host.setError("HTTPS válido y token de 32–128 caracteres");}
         }));dialog.show();
     }
@@ -77,7 +95,7 @@ public final class FlightActivity extends Activity {
             runOnUiThread(()->{if(destroyed||request!=generation)return;busy=false;search.setEnabled(true);if(data==null){status.setText("No se pudo consultar. Revisá conexión, servidor o cuota.");return;}render(q,data);});
         });
     }
-    private static JSONObject download(String endpoint,String token,FlightQuery q)throws Exception{
+    static JSONObject download(String endpoint,String token,FlightQuery q)throws Exception{
         validateEndpoint(endpoint);if(!token.matches("[A-Za-z0-9_-]{32,128}"))throw new IOException();
         HttpsURLConnection c=(HttpsURLConnection)new URL(endpoint+"?number="+q.number()+"&date="+q.date()).openConnection();
         c.setConnectTimeout(8000);c.setReadTimeout(12000);c.setInstanceFollowRedirects(false);c.setRequestProperty("Authorization","Bearer "+token);c.setRequestProperty("Accept","application/json");
@@ -102,6 +120,7 @@ public final class FlightActivity extends Activity {
                 WatchUi.add(results,WatchUi.text(this,"Estado: "+field(f,"status"),15,WatchUi.BLUE));
                 WatchUi.add(results,WatchUi.text(this,"Salida programada: "+field(f,"departureScheduled")+"\nSalida revisada: "+field(f,"departureRevised")+"\nLlegada programada: "+field(f,"arrivalScheduled")+"\nLlegada revisada: "+field(f,"arrivalRevised"),12,WatchUi.INK));
                 WatchUi.add(results,WatchUi.text(this,"Terminal "+field(f,"terminal")+" · puerta "+field(f,"gate")+"\nDemora salida: "+field(f,"departureDelayMinutes")+" min\nÚltimo dato: "+field(f,"updated"),12,WatchUi.MUTED));
+                WatchUi.add(results,WatchUi.action(this,"Fijar en esfera",WatchUi.CARD,()->{try{PinnedFlight.pin(this,PinnedFlight.snapshot(q,f,data));renderPinned();}catch(Exception ex){status.setText("No hay horario válido para fijar este tramo");}}));
             }
         }catch(Exception e){results.removeAllViews();status.setText("Respuesta inválida del servidor");}
     }
