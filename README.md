@@ -1,7 +1,8 @@
-# RicefishOS — 0.29.0-dev
+# RicefishOS — 0.30.0-dev
 Experimental stock-based firmware project for TicWatch E3 (ricefish). **Not a flashable ROM.** No proprietary firmware distributed.
 
-## New in 0.29
+## New in 0.30
+- Capability-gated Wear Health Services sleep transitions and possible-fall notifications, manual timed cycling/strength sessions, subjective wellbeing diary. Android 11 minimum. Consolidates prior integration changes.
 - Opt-in daily step tracking and periodic heart-rate sampling in a bounded foreground session; movement-based workout suggestions, daily step ring without duplicate session counts, manual sleep diary, and sensor/SpO2 capability inventory. Partial coverage, no automatic sleep stages or validated oxygen reading. See [daily health](docs/daily-health.md).
 - Foreground Apple Media Service client on a selected bonded iPhone: player, title, artist, album, duration, playback state, estimated progress and volume; controls gated by advertised supported commands. Bounded recovery for truncated attributes and reconnect; legacy HID/manual metadata remain available. No artwork, audio stream or guaranteed app support. See [AMS](docs/apple-media-service.md).
 - Advertised ANCS notification actions across categories, native HFP capability diagnostics, and user-approved batch HealthKit import of up to ten recent records with encrypted UUID receipts after saving. No arbitrary replies, call audio implementation, or background health synchronization. See [iPhone integration](docs/iphone-integration.md).

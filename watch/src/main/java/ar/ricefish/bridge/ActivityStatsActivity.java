@@ -27,6 +27,7 @@ public final class ActivityStatsActivity extends Activity {
         for(JSONObject row:new HealthHistory(this).list()){
             String kind=row.optString("kind","steps");
             if(kind.equals("heart"))entries.add(new ActivityStatistics.Entry(row.optString("id"),row.optLong("time"),0,0,false,row.optInt("bpm",-1)));
+            else if(kind.equals("timed_workout"))entries.add(new ActivityStatistics.Entry(row.optString("id"),row.optLong("end"),0,row.optLong("end")-row.optLong("start"),true,0));
             else if(kind.equals("steps")){
                 entries.add(new ActivityStatistics.Entry(row.optString("id"),row.optLong("end"),row.optLong("steps",-1),row.optLong("activeSeconds",row.optLong("end")-row.optLong("start")),!row.optString("workout").isEmpty(),0));
                 long end=row.optLong("end",-1);int kcal=row.optInt("estimatedActiveKcal",-1);

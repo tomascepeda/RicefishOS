@@ -1,0 +1,2 @@
+# Consolidated v0.30
+One integration branch includes v0.25–0.29 and new platform health, manual timed exercise and wellbeing. Health Services 1.0.0 requires Android 11 (API 30); original ricefish firmware candidate is API 30. Sleep and falls are capability-gated, opt-in, never inferred from raw acceleration. No automatic SOS, medical stress score or oxygen sensor assumptions. The original firmware and Google services are not modified.

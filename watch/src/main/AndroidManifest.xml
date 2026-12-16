@@ -17,6 +17,7 @@
     <uses-permission android:name="android.permission.BODY_SENSORS"/>
     <uses-feature android:name="android.hardware.sensor.heartrate" android:required="false"/>
     <queries>
+        <package android:name="com.google.android.wearable.healthservices"/>
         <intent><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent>
         <package android:name="com.android.vending"/>
         <package android:name="com.google.android.gms"/>
@@ -30,6 +31,10 @@
             <meta-data android:name="com.google.android.wearable.watchface.preview_circular" android:resource="@drawable/ricefish_face_preview"/>
             <intent-filter><action android:name="android.service.wallpaper.WallpaperService"/><category android:name="com.google.android.wearable.watchface.category.WATCH_FACE"/></intent-filter>
         </service>
+        <service android:name=".PlatformHealthService" android:exported="true" android:permission="com.google.android.wearable.healthservices.permission.PASSIVE_DATA_BINDING"/>
+        <activity android:name=".PlatformHealthActivity" android:exported="false"/>
+        <activity android:name=".TimedWorkoutActivity" android:exported="false"/>
+        <activity android:name=".StressCheckActivity" android:exported="false"/>
         <service android:name=".DailyHealthService" android:exported="false" android:foregroundServiceType="health"/>
         <activity android:name=".DailyHealthActivity" android:exported="false"/>
         <activity android:name=".SleepDiaryActivity" android:exported="false"/>

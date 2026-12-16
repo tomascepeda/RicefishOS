@@ -18,6 +18,9 @@ public final class DailyHealthActivity extends TravelScreen {
         hints=new Switch(this);hints.setText("Sugerir entrenamientos");WatchUi.add(body,hints);
         action("Iniciar seguimiento (24 h máx.)",this::request);
         action("Detener seguimiento",()->{stopService(new Intent(this,DailyHealthService.class));store.active(false,"Seguimiento detenido");render();});
+        action("Salud del sistema · sueño y caídas",()->open(PlatformHealthActivity.class));
+        action("Ciclismo y fuerza",()->open(TimedWorkoutActivity.class));
+        action("Bienestar",()->open(StressCheckActivity.class));
         action("Sueño · registro",()->open(SleepDiaryActivity.class));
         action("Sensores / SpO₂",()->open(HealthSensorsActivity.class));
         action("Borrar historial diario",()->new android.app.AlertDialog.Builder(this).setMessage("¿Detener seguimiento y borrar pasos y pulso diarios?").setNegativeButton("Cancelar",null).setPositiveButton("Borrar",(d,w)->{stopService(new Intent(this,DailyHealthService.class));store.clear();render();}).show());

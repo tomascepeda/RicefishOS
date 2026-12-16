@@ -2,10 +2,10 @@ plugins { id 'com.android.application'; id 'org.jetbrains.kotlin.android' versio
 android {
     namespace 'ar.ricefish.bridge'
     compileSdk 35
-    defaultConfig { applicationId 'ar.ricefish.bridge'; minSdk 26; targetSdk 32; versionCode 29; versionName '0.29.0-dev' }
+    defaultConfig { applicationId 'ar.ricefish.bridge'; minSdk 30; targetSdk 32; versionCode 30; versionName '0.30.0-dev' }
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
 }
 
-dependencies { implementation 'androidx.wear.watchface:watchface:1.2.1'; implementation 'androidx.work:work-runtime:2.9.1'; implementation 'com.google.mlkit:translate:17.0.3'; implementation 'com.google.zxing:core:3.5.3' }
+dependencies { implementation 'androidx.health:health-services-client:1.0.0'; implementation 'androidx.wear.watchface:watchface:1.2.1'; implementation 'androidx.work:work-runtime:2.9.1'; implementation 'com.google.mlkit:translate:17.0.3'; implementation 'com.google.zxing:core:3.5.3' }
 
 kotlin { jvmToolchain(17) }

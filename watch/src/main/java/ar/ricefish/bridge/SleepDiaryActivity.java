@@ -15,6 +15,8 @@ public final class SleepDiaryActivity extends TravelScreen {
             action("Me desperté",()->{try{Instant start=Instant.parse(pending),end=Instant.now();long minutes=Duration.between(start,end).toMinutes();if(minutes<1||minutes>1440)throw new IllegalArgumentException();addRecord("sleep",new JSONObject().put("start",start.toString()).put("end",end.toString()).put("minutes",minutes),60);p.edit().remove("start").apply();render();}catch(Exception e){error("Intervalo inválido o historial lleno");}});
             action("Cancelar intervalo",()->{p.edit().remove("start").apply();render();});
         }
+        for(JSONObject row:new HealthHistory(this).list())if("sleep".equals(row.optString("kind")))text("Detectado por Wear OS · "+Instant.ofEpochSecond(row.optLong("start"))+" · "+(row.optLong("end")-row.optLong("start"))/60+" min",13,WatchUi.INK);
+        action("Gestionar detección automática",()->open(PlatformHealthActivity.class));
         JSONArray rows=records("sleep");
         DateTimeFormatter fmt=DateTimeFormatter.ofPattern("dd/MM HH:mm").withZone(ZoneId.systemDefault());
         for(int i=rows.length()-1;i>=0;i--){final int index=i;JSONObject row=rows.optJSONObject(i);if(row==null)continue;try{long m=row.getLong("minutes");text(fmt.format(Instant.parse(row.getString("start")))+" – "+fmt.format(Instant.parse(row.getString("end")))+"\n"+m/60+" h "+m%60+" min en intervalo marcado",15,WatchUi.INK);action("Eliminar",()->removeRecord("sleep",index,this::render));}catch(Exception ignored){}}

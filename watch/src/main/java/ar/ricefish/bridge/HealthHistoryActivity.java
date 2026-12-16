@@ -24,7 +24,9 @@ public final class HealthHistoryActivity extends Activity {
         for(JSONObject record:records){
             String id=record.optString("id"),kind=record.optString("kind","steps");
             String label=kind.equals("heart")?record.optInt("bpm")+" lpm":record.optInt("steps")+" pasos · "+record.optLong("activeSeconds",record.optLong("end")-record.optLong("start"))/60+" min";
-            String workout=record.optString("workout");if(!workout.isEmpty())label+=workout.equals("walking")?" · Caminata":workout.equals("running")?" · Carrera":" · Otro";
+            if(kind.equals("sleep"))label="Sueño detectado · "+(record.optLong("end")-record.optLong("start"))/60+" min";
+            if(kind.equals("timed_workout"))label=(record.optString("workout").equals("cycling")?"Ciclismo":"Fuerza")+" · "+(record.optLong("end")-record.optLong("start"))/60+" min";
+            String workout=kind.equals("timed_workout")?"":record.optString("workout");if(!workout.isEmpty())label+=workout.equals("walking")?" · Caminata":workout.equals("running")?" · Carrera":" · Otro";
             if(record.has("distanceMeters"))label+=String.format(java.util.Locale.getDefault()," · %.2f km GPS",record.optDouble("distanceMeters")/1000);
             if(record.has("heartAverage"))label+=" · "+record.optInt("heartAverage")+" lpm media";
             if(record.has("estimatedActiveKcal"))label+=" · "+record.optInt("estimatedActiveKcal")+" kcal aprox.";
