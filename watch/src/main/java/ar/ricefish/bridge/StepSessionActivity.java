@@ -1,0 +1,73 @@
+package ar.ricefish.bridge;
+import android.Manifest;
+import android.app.Activity;
+import android.content.pm.PackageManager;
+import android.hardware.*;
+import android.os.*;
+import android.util.AtomicFile;
+import android.widget.*;
+import java.io.*;
+import java.nio.charset.StandardCharsets;
+import java.util.UUID;
+import org.json.JSONObject;
+
+/** Explicit foreground step session. No background tracking or network. */
+public final class StepSessionActivity extends Activity implements SensorEventListener {
+    private SensorManager manager;
+    private Sensor counter;
+    private TextView status;
+    private Button start,finish;
+    private boolean measuring;
+    private int baseline=-1,last=-1;
+    private long startEpoch,startElapsed;
+    private final Handler handler=new Handler(Looper.getMainLooper());
+    private final Runnable expiry=()->cancel("Sesión de una hora finalizada sin exportar.");
+    @Override public void onCreate(Bundle b){
+        super.onCreate(b);manager=getSystemService(SensorManager.class);
+        counter=manager.getDefaultSensor(Sensor.TYPE_STEP_COUNTER);
+        LinearLayout layout=new LinearLayout(this);layout.setOrientation(1);layout.setPadding(18,18,18,18);setContentView(layout);
+        status=new TextView(this);status.setText(counter==null?"Sensor de pasos no disponible":"Iniciá una sesión de hasta una hora.");layout.addView(status);
+        start=new Button(this);start.setText("Iniciar");start.setEnabled(counter!=null);layout.addView(start);start.setOnClickListener(v->request());
+        finish=new Button(this);finish.setText("Finalizar y exportar");finish.setEnabled(false);layout.addView(finish);finish.setOnClickListener(v->export());
+    }
+    private void request(){
+        if(Build.VERSION.SDK_INT>=29&&checkSelfPermission(Manifest.permission.ACTIVITY_RECOGNITION)!=PackageManager.PERMISSION_GRANTED){
+            requestPermissions(new String[]{Manifest.permission.ACTIVITY_RECOGNITION},7);return;
+        }begin();
+    }
+    @Override public void onRequestPermissionsResult(int r,String[] p,int[] g){super.onRequestPermissionsResult(r,p,g);if(r==7&&g.length>0&&g[0]==PackageManager.PERMISSION_GRANTED)begin();}
+    private void begin(){
+        if(counter==null||measuring)return;
+        baseline=-1;last=-1;measuring=true;
+        if(!manager.registerListener(this,counter,SensorManager.SENSOR_DELAY_NORMAL)){cancel("No se pudo iniciar sensor.");return;}
+        start.setEnabled(false);finish.setEnabled(false);status.setText("Esperando lectura inicial del sensor…");
+        handler.postDelayed(expiry,3600000);
+    }
+    @Override public void onSensorChanged(SensorEvent e){
+        if(!measuring||e.sensor.getType()!=Sensor.TYPE_STEP_COUNTER||e.values.length==0)return;
+        float raw=e.values[0];if(!Float.isFinite(raw)||raw<0||raw>Integer.MAX_VALUE){cancel("Lectura inválida.");return;}
+        int value=(int)raw;
+        if(baseline<0){baseline=value;startEpoch=System.currentTimeMillis()/1000;startElapsed=SystemClock.elapsedRealtime();}
+        if(last>value){cancel("Contador reiniciado.");return;}
+        last=value;int steps=last-baseline;
+        if(steps>20000){cancel("Sesión fuera del límite.");return;}
+        status.setText(steps+" pasos");finish.setEnabled(steps>0);
+    }
+    @Override public void onAccuracyChanged(Sensor s,int a){}
+    private void export(){
+        if(!measuring||baseline<0||last<=baseline)return;
+        long duration=(SystemClock.elapsedRealtime()-startElapsed)/1000;
+        if(duration<1||duration>3600){cancel("Duración inválida.");return;}
+        AtomicFile file=new AtomicFile(new File(getFilesDir(),"step-session.json"));FileOutputStream out=null;
+        try{
+            JSONObject json=new JSONObject().put("id",UUID.randomUUID().toString()).put("steps",last-baseline).put("start",startEpoch).put("end",startEpoch+duration);
+            out=file.startWrite();out.write(json.toString().getBytes(StandardCharsets.UTF_8));file.finishWrite(out);out=null;
+            cancel("Sesión exportada. Extraer JSON desde ADB.");
+        }catch(Exception ex){if(out!=null)file.failWrite(out);cancel("No se pudo exportar.");}
+    }
+    private void cancel(String reason){
+        measuring=false;manager.unregisterListener(this);handler.removeCallbacks(expiry);baseline=-1;last=-1;
+        start.setEnabled(counter!=null);finish.setEnabled(false);status.setText(reason);
+    }
+    @Override protected void onStop(){if(measuring)cancel("Sesión cancelada al salir.");super.onStop();}
+}
