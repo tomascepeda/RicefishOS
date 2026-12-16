@@ -16,7 +16,7 @@ def check_url(url, expected_path=None):
     host=u.hostname or ""
     trusted=host=="android.googleapis.com" or (not initial and (
         host in {"ota.googlezip.net","ota-cache1.googlezip.net","ota-cache3.googlezip.net","redirector.gvt1.com"}
-        or re.fullmatch(r"r[0-9]+---sn-[a-z0-9-]+\.gvt1\.com",host)))
+        or re.fullmatch(r"r{1,2}[0-9]+---sn-[a-z0-9-]+\.gvt1\.com",host)))
     paths={expected_path,expected_path.replace("/packages/","/packages/data/",1)} if not initial else set()
     if (u.scheme!="https" or not trusted or u.port not in (None,443)
             or u.username or u.password or u.fragment or (initial and u.query)
