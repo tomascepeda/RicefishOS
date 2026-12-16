@@ -1,7 +1,8 @@
-# RicefishOS — 0.12.0-dev
+# RicefishOS — 0.13.0-dev
 Experimental stock-based firmware project for TicWatch E3 (ricefish). **Not a flashable ROM.** No proprietary firmware distributed.
 
-## New in 0.12
+## New in 0.13
+- Persistent app ordering and favorites using stable component IDs, long-press editing with position controls, selectable grid/list layout, favorites and recents dock, and reset confirmation. Grid displays up to 48 apps; list supports up to 256 entries. No app uninstall or stock launcher modification.
 - Foreground timer and stopwatch with laps, system alarms shortcut, display flashlight, active network and Bluetooth status, battery saver settings shortcut, native digital/analog face and color/date/seconds preferences. No background alarm guarantee, no fake connectivity status.
 - Optional foreground heart-rate measurement with explicit sensor permission and 60-second limit; incoming/missed ANCS call category labels. No heart-rate export, continuous monitoring, or call control yet.
 - Native Jetpack Wear OS digital face and system-owned ambient rendering, reversible opt-in HOME alias, and manually shared Apple Music title/artist via encrypted BLE to a selected bonded watch. Hardware support and native picker behavior unverified. No universal Now Playing API, continuous music synchronization or forced launcher replacement.
