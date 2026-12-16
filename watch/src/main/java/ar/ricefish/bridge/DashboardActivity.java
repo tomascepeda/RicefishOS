@@ -16,6 +16,8 @@ public final class DashboardActivity extends Activity {
         TextView name=new TextView(this);name.setText("RicefishOS");name.setTextSize(18);body.addView(name);
         Button bridge=new Button(this);bridge.setText("iPhone · Notificaciones");body.addView(bridge);
         bridge.setOnClickListener(v->startActivity(new Intent(this,MainActivity.class)));
+        Button steps=new Button(this);steps.setText("Sesión de pasos");body.addView(steps);
+        steps.setOnClickListener(v->startActivity(new Intent(this,StepSessionActivity.class)));
         Button apps=new Button(this);apps.setText("Aplicaciones");body.addView(apps);
         apps.setOnClickListener(v->{
             apps.setEnabled(false);

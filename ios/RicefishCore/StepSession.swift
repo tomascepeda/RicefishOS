@@ -1,0 +1,24 @@
+import Foundation
+
+public struct StepSession: Codable, Equatable {
+    public let id: UUID
+    public let steps: Int
+    public let start: Int64
+    public let end: Int64
+    public init(id: UUID, steps: Int, start: Int64, end: Int64) {
+        self.id=id; self.steps=steps; self.start=start; self.end=end
+    }
+    public func validate(now: Int64 = Int64(Date().timeIntervalSince1970)) throws {
+        guard start >= 0, end > start, end <= now + 60,
+              end-start <= 3600, (1...20000).contains(steps) else {
+            throw ValidationError.invalidSession
+        }
+    }
+    public enum ValidationError: Error { case invalidSession }
+    public static func decode(_ data: Data) throws -> StepSession {
+        guard data.count <= 4096 else { throw ValidationError.invalidSession }
+        let value = try JSONDecoder().decode(Self.self, from: data)
+        try value.validate()
+        return value
+    }
+}

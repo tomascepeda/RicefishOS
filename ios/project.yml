@@ -1,0 +1,20 @@
+name: RicefishCompanion
+options:
+  deploymentTarget:
+    iOS: "16.0"
+targets:
+  RicefishCompanion:
+    type: application
+    platform: iOS
+    sources:
+      - App
+      - RicefishCore
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: ar.ricefish.companion
+        SWIFT_VERSION: "5.0"
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_NSHealthUpdateUsageDescription: "Guardar sesiones de pasos del reloj cuando lo autorices."
+        INFOPLIST_KEY_NSHealthShareUsageDescription: "RicefishOS no consulta tus registros de Salud."
+        CODE_SIGN_ENTITLEMENTS: App/Ricefish.entitlements
+        TARGETED_DEVICE_FAMILY: "1"

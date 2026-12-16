@@ -8,3 +8,8 @@ firmware/
 dist/
 *.img
 *.apk
+
+ios/.build/
+ios/RicefishCompanion.xcodeproj/
+ios/DerivedData/
+step-session.json
