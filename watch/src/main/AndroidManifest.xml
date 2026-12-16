@@ -12,6 +12,7 @@
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>
     <uses-feature android:name="android.hardware.location.gps" android:required="false"/>
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
+    <uses-permission android:name="android.permission.INTERNET"/>
     <uses-permission android:name="android.permission.ACTIVITY_RECOGNITION"/>
     <uses-permission android:name="android.permission.BODY_SENSORS"/>
     <uses-feature android:name="android.hardware.sensor.heartrate" android:required="false"/>
@@ -31,6 +32,9 @@
         </service>
         <service android:name=".WorkoutService" android:exported="false" android:foregroundServiceType="health|location"/>
         <service android:name=".BridgeService" android:exported="false" android:foregroundServiceType="connectedDevice"/>
+        <activity android:name=".CalculatorActivity" android:exported="false"/>
+        <activity android:name=".WorldClockActivity" android:exported="false"/>
+        <activity android:name=".CurrencyActivity" android:exported="false"/>
         <activity android:name=".NativeAppsActivity" android:exported="false"/>
         <activity android:name=".ActivityStatsActivity" android:exported="false"/>
         <activity android:name=".HealthHistoryActivity" android:exported="false"/>
