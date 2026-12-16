@@ -1,7 +1,8 @@
-# RicefishOS — 0.20.0-dev
+# RicefishOS — 0.21.0-dev
 Experimental stock-based firmware project for TicWatch E3 (ricefish). **Not a flashable ROM.** No proprietary firmware distributed.
 
-## New in 0.20
+## New in 0.21
+- Native decimal calculator, dual world clock with searchable IANA zones and local saved choices, and 24-currency converter with daily HTTPS reference rates and offline cache. Calculator uses sequential operations; percentages divide the current operand by 100. Exchange rates are indicative and not Argentina-specific blue/MEP/card quotes. No amounts sent to provider. See [native tools](docs/native-tools.md).
 - Native access panel for Google Play, Google Maps and Spotify, official store listings, scoped package visibility, enabled/launchable status, refreshed app catalog and read-only ADB compatibility report. The supported starting point is the stock Wear OS firmware with RicefishOS installed as an ordinary app. Google certification, app availability and runtime functionality must be checked on the real E3; no spoofing, APK repackaging or Google service replacement. See [Play compatibility](docs/play-compatibility.md).
 - Three customizable daily rings for saved steps, active minutes and workouts, optional adult-reference MET net energy estimate for walking/running, history and period totals, and iPhone review. No stand tracking, all-day monitoring or estimated energy writes to HealthKit.
 - User-started optional workout pulse monitoring with bounded sample summaries, optional maximum entered by the user for intensity zones, pause/resume excluding paused steps and time, GPS segments stopped during pause, active duration in statistics/HealthKit and pulse summary review on iPhone. No synthetic heart samples or all-day monitoring.
