@@ -13,5 +13,10 @@
   "catalog_certificate_sha256": "fb071680698dc784f0382d557eae5bca169ba6d895a848e59e33d0f50e7e6d1d",
   "trusted_sha256": null,
   "trusted_certificate_sha256": null,
-  "downloaded_and_verified": false
+  "downloaded_and_verified": false,
+  "observed_sha256": "4c7cd55592b2e90523f3b6fee37e709e579db27b374ab3c5dc30dc5f70eb0156",
+  "catalog_pin_signature_verified": true,
+  "research_run": "https://github.com/tomascepeda/RicefishOS/actions/runs/49804851689",
+  "downloaded_and_verified_against_catalog_pin": true,
+  "physical_compatibility_verified": false
 }
