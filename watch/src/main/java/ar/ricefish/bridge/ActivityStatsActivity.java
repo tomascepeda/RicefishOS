@@ -25,7 +25,7 @@ public final class ActivityStatsActivity extends Activity {
         for(JSONObject row:new HealthHistory(this).list()){
             String kind=row.optString("kind","steps");
             if(kind.equals("heart"))entries.add(new ActivityStatistics.Entry(row.optString("id"),row.optLong("time"),0,0,false,row.optInt("bpm",-1)));
-            else if(kind.equals("steps"))entries.add(new ActivityStatistics.Entry(row.optString("id"),row.optLong("end"),row.optLong("steps",-1),row.optLong("end")-row.optLong("start"),!row.optString("workout").isEmpty(),0));
+            else if(kind.equals("steps"))entries.add(new ActivityStatistics.Entry(row.optString("id"),row.optLong("end"),row.optLong("steps",-1),row.optLong("activeSeconds",row.optLong("end")-row.optLong("start")),!row.optString("workout").isEmpty(),0));
         }
         ZoneId zone=ZoneId.systemDefault();
         var days=ActivityStatistics.days(entries,LocalDate.now(zone),zone,period,Instant.now().getEpochSecond());

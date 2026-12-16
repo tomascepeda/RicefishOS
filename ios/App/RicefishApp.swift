@@ -34,7 +34,8 @@ struct ContentView: View {
                         case .steps(let steps):
                             Text("\(steps.steps) pasos")
                             Text(Date(timeIntervalSince1970:Double(steps.start)),style:.date)
-                            Text("Duración: \((steps.end-steps.start)/60) min")
+                            Text("Duración activa: \(steps.duration/60) min")
+                            if let avg=steps.heartAverage, let lo=steps.heartMin, let hi=steps.heartMax { Text("Pulso: \(avg) lpm promedio (\(lo)–\(hi))").font(.caption); Text("Resumen del reloj; no se importan muestras de pulso del entrenamiento.").font(.caption) }
                             if let distance=steps.distanceMeters { Text(String(format:"Distancia GPS: %.2f km",Double(distance)/1000)) }
                             if let kind=steps.workout { Text(kind == "walking" ? "Caminata" : kind == "running" ? "Carrera" : "Otro entrenamiento") }
                         case .heart(let reading):
@@ -82,7 +83,7 @@ struct ContentView: View {
         }
     }
     private func isPlainSteps(_ record:HealthRecord)->Bool {
-        if case .steps(let value)=record {return value.workout == nil}
+        if case .steps(let value)=record {return value.workout == nil && value.heartSamples == nil}
         return false
     }
     @MainActor private func save(_ record:HealthRecord) async {
@@ -103,7 +104,7 @@ struct ContentView: View {
                 if let kind=s.workout {
                     let activity:HKWorkoutActivityType=kind == "walking" ? .walking : kind == "running" ? .running : .other
                     let distance=s.distanceMeters.map { HKQuantity(unit:.meter(),doubleValue:Double($0)) }
-                    let workout=HKWorkout(activityType:activity,start:start,end:end,duration:end.timeIntervalSince(start),totalEnergyBurned:nil,totalDistance:distance,metadata:[HKMetadataKeySyncIdentifier:s.id.uuidString+"-workout",HKMetadataKeySyncVersion:1])
+                    let workout=HKWorkout(activityType:activity,start:start,end:end,duration:Double(s.duration),totalEnergyBurned:nil,totalDistance:distance,metadata:[HKMetadataKeySyncIdentifier:s.id.uuidString+"-workout",HKMetadataKeySyncVersion:1])
                     objects.append(workout);types.insert(HKObjectType.workoutType())
                     if let distance=distance,let distanceType=HKQuantityType.quantityType(forIdentifier:.distanceWalkingRunning) {
                         objects.append(HKQuantitySample(type:distanceType,quantity:distance,start:start,end:end,metadata:[HKMetadataKeySyncIdentifier:s.id.uuidString+"-distance",HKMetadataKeySyncVersion:1]))

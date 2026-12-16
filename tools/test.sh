@@ -2,7 +2,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 work=$(mktemp -d); trap 'rm -rf "$work"' EXIT
-javac --release 17 -d "$work" watch/src/main/java/ar/ricefish/bridge/Ancs.java tests/AncsTest.java watch/src/main/java/ar/ricefish/bridge/AncsAttributes.java tests/AncsAttributesTest.java watch/src/main/java/ar/ricefish/bridge/MediaReport.java tests/MediaReportTest.java watch/src/main/java/ar/ricefish/bridge/HoneycombLayout.java tests/HoneycombLayoutTest.java watch/src/main/java/ar/ricefish/bridge/MediaFrames.java tests/MediaFramesTest.java watch/src/main/java/ar/ricefish/bridge/ClockMath.java tests/ClockMathTest.java watch/src/main/java/ar/ricefish/bridge/NotificationPolicy.java tests/NotificationPolicyTest.java watch/src/main/java/ar/ricefish/bridge/AppOrder.java tests/AppOrderTest.java watch/src/main/java/ar/ricefish/bridge/ActivityStatistics.java tests/ActivityStatisticsTest.java watch/src/main/java/ar/ricefish/bridge/WorkoutCounter.java tests/WorkoutCounterTest.java watch/src/main/java/ar/ricefish/bridge/GpsTrack.java tests/GpsTrackTest.java
+javac --release 17 -d "$work" watch/src/main/java/ar/ricefish/bridge/Ancs.java tests/AncsTest.java watch/src/main/java/ar/ricefish/bridge/AncsAttributes.java tests/AncsAttributesTest.java watch/src/main/java/ar/ricefish/bridge/MediaReport.java tests/MediaReportTest.java watch/src/main/java/ar/ricefish/bridge/HoneycombLayout.java tests/HoneycombLayoutTest.java watch/src/main/java/ar/ricefish/bridge/MediaFrames.java tests/MediaFramesTest.java watch/src/main/java/ar/ricefish/bridge/ClockMath.java tests/ClockMathTest.java watch/src/main/java/ar/ricefish/bridge/NotificationPolicy.java tests/NotificationPolicyTest.java watch/src/main/java/ar/ricefish/bridge/AppOrder.java tests/AppOrderTest.java watch/src/main/java/ar/ricefish/bridge/ActivityStatistics.java tests/ActivityStatisticsTest.java watch/src/main/java/ar/ricefish/bridge/WorkoutCounter.java tests/WorkoutCounterTest.java watch/src/main/java/ar/ricefish/bridge/GpsTrack.java tests/GpsTrackTest.java watch/src/main/java/ar/ricefish/bridge/WorkoutPulse.java tests/WorkoutPulseTest.java
 java -cp "$work" AncsTest
 java -cp "$work" AncsAttributesTest
 java -cp "$work" MediaReportTest
@@ -14,4 +14,5 @@ java -cp "$work" AppOrderTest
 java -cp "$work" ActivityStatisticsTest
 java -cp "$work" WorkoutCounterTest
 java -cp "$work" GpsTrackTest
+java -cp "$work" WorkoutPulseTest
 python3 -m unittest discover -s tests -p 'test_*.py' -v

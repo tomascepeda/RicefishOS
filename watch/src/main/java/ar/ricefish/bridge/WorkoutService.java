@@ -24,7 +24,11 @@ public final class WorkoutService extends Service implements SensorEventListener
     private SensorManager sensors;
     private WorkoutCounter counter;
     private String sessionId,kind,message="Iniciá una sesión de hasta una hora.";
-    private boolean running,registered,gpsRequested,gpsRegistered,gpsProviderEnabled;
+    private boolean running,registered,gpsRequested,gpsRegistered,gpsProviderEnabled,heartRequested,heartRegistered;
+    private Sensor heartSensor;
+    private WorkoutPulse pulse;
+    private int zoneMax;
+    private long sensorSince;
     private LocationManager locations;
     private GpsTrack gps;
     private long gpsStart;
@@ -45,16 +49,17 @@ public final class WorkoutService extends Service implements SensorEventListener
         if(intent==null){if(!running)stopSelf(startId);return START_NOT_STICKY;}
         String action=intent.getAction();
         if(START.equals(action)){
-            if(!running)begin(intent.getStringExtra("kind"),intent.getBooleanExtra("gps",false));
+            if(!running)begin(intent.getStringExtra("kind"),intent.getBooleanExtra("gps",false),intent.getBooleanExtra("heart",false),intent.getIntExtra("zoneMax",0));
         }else if(running&&sessionId.equals(intent.getStringExtra("session"))){
             if(SAVE.equals(action))finishSession(true,"Sesión finalizada");
             else if(DISCARD.equals(action))finishSession(false,"Sesión descartada");
         }else if(!running)stopSelf(startId);
         return START_NOT_STICKY;
     }
-    private void begin(String selected,boolean useGps){
+    private void begin(String selected,boolean useGps,boolean useHeart,int maximum){
         kind=selected==null?"":selected;
         if(!kind.equals("walking")&&!kind.equals("running")&&!kind.equals("other"))kind="";
+        heartRequested=useHeart;heartRegistered=false;pulse=new WorkoutPulse();zoneMax=maximum>=100&&maximum<=250?maximum:0;
         gpsRequested=useGps&&(kind.equals("walking")||kind.equals("running"));
         gpsRegistered=false;gpsProviderEnabled=false;gps=null;gpsStatus=gpsRequested?"Buscando GPS…":"GPS desactivado";
         sessionId=UUID.randomUUID().toString();
@@ -70,7 +75,7 @@ public final class WorkoutService extends Service implements SensorEventListener
             if(Build.VERSION.SDK_INT>=29&&checkSelfPermission(Manifest.permission.ACTIVITY_RECOGNITION)!=PackageManager.PERMISSION_GRANTED){finishSession(false,"Permiso de actividad requerido");return;}
             Sensor sensor=sensors==null?null:sensors.getDefaultSensor(Sensor.TYPE_STEP_COUNTER);
             if(sensor==null||!sensors.registerListener(this,sensor,SensorManager.SENSOR_DELAY_NORMAL)){finishSession(false,"Sensor de pasos no disponible");return;}
-            registered=true;if(gpsRequested)startGps();getSharedPreferences("workout_status",MODE_PRIVATE).edit().putBoolean("active",true).apply();main.post(timeout);
+            registered=true;sensorSince=SystemClock.elapsedRealtime();if(gpsRequested)startGps();startHeart();getSharedPreferences("workout_status",MODE_PRIVATE).edit().putBoolean("active",true).apply();main.post(timeout);
         }catch(RuntimeException ex){finishSession(false,"No se pudo iniciar el servicio de actividad");}
     }
     @android.annotation.SuppressLint("MissingPermission")
@@ -78,16 +83,16 @@ public final class WorkoutService extends Service implements SensorEventListener
         try{
             locations=getSystemService(LocationManager.class);
             if(locations==null||!locations.isProviderEnabled(LocationManager.GPS_PROVIDER)){gpsStatus="GPS no disponible o apagado";return;}
-            gps=new GpsTrack();gpsStart=SystemClock.elapsedRealtime();
+            if(gps==null)gps=new GpsTrack();else gps.breakSegment();gpsStart=SystemClock.elapsedRealtime();
             locations.requestLocationUpdates(LocationManager.GPS_PROVIDER,5000L,3f,this,Looper.getMainLooper());
             gpsRegistered=true;gpsProviderEnabled=true;
-        }catch(RuntimeException ex){gps=null;gpsStatus="No se pudo iniciar GPS";}
+        }catch(RuntimeException ex){if(gps!=null)gps.breakSegment();gpsStatus="No se pudo iniciar GPS";}
     }
     @Override public void onLocationChanged(Location l){
-        if(!running||!gpsRegistered||!gpsProviderEnabled||gps==null)return;
+        if(!running||counter.paused()||!gpsRegistered||!gpsProviderEnabled||gps==null)return;
         long now=SystemClock.elapsedRealtime(),stamp=l.getElapsedRealtimeNanos()/1000000L;
         if(counter.expired(now)){finishSession(true,"Límite de una hora");return;}
-        if(stamp<gpsStart||counter.steps()<0||stamp<now-counter.elapsed(now)||!l.hasAccuracy())return;
+        if(stamp<gpsStart||counter.steps()<0||counter.segmentStart()<0||stamp<counter.segmentStart()||!l.hasAccuracy())return;
         gps.accept(new GpsTrack.Fix(l.getLatitude(),l.getLongitude(),l.getAccuracy(),stamp),now);
     }
     @Override public void onProviderEnabled(String provider){gpsProviderEnabled=true;if(gps!=null)gps.breakSegment();}
@@ -102,10 +107,50 @@ public final class WorkoutService extends Service implements SensorEventListener
     double distance(){return gps!=null&&gps.hasDistance()?gps.meters():Double.NaN;}
     double speed(){return gps==null?Double.NaN:gps.speed(SystemClock.elapsedRealtime());}
     String gpsStatus(){
+        if(counter!=null&&counter.paused()&&gpsRequested)return "GPS en pausa";
         if(gpsRegistered&&!gpsProviderEnabled)return "GPS apagado";
         if(gpsRegistered&&gps!=null&&gps.hasRecentFix(SystemClock.elapsedRealtime()))return "GPS con señal";
         if(gpsRegistered)return "Esperando señal GPS";
         return gpsStatus;
+    }
+    private void startHeart(){
+        if(!heartRequested||sensors==null||checkSelfPermission(Manifest.permission.BODY_SENSORS)!=PackageManager.PERMISSION_GRANTED)return;
+        try{heartSensor=sensors.getDefaultSensor(Sensor.TYPE_HEART_RATE);heartRegistered=heartSensor!=null&&sensors.registerListener(this,heartSensor,SensorManager.SENSOR_DELAY_NORMAL);}catch(RuntimeException e){heartRegistered=false;}
+    }
+    private void stopSensors(){
+        stopGps();
+        if(sensors!=null&&(registered||heartRegistered))sensors.unregisterListener(this);
+        registered=false;heartRegistered=false;
+        if(pulse!=null)pulse.clearCurrent();
+    }
+    boolean paused(){return running&&counter.paused();}
+    boolean heartRequested(){return heartRequested;}
+    String pulseText(){
+        if(!heartRequested)return "Pulso desactivado";
+        if(paused())return "Pulso en pausa";
+        if(!heartRegistered)return "Sensor de pulso no disponible";
+        int bpm=pulse.current(SystemClock.elapsedRealtime());
+        if(bpm==0)return "Esperando lectura de pulso…";
+        int zone=WorkoutPulse.zone(bpm,zoneMax);
+        return bpm+" lpm · media "+pulse.average()+" lpm"+(zoneMax==0?"":zone==0?" · debajo de zona 1":" · zona "+zone);
+    }
+    void togglePause(){
+        if(!running)return;
+        long now=SystemClock.elapsedRealtime();
+        if(counter.expired(now)){finishSession(true,"Límite de una hora");return;}
+        if(!counter.paused()){
+            counter.pause(now);stopSensors();message="Entrenamiento en pausa";
+        }else{
+            try{
+                if(Build.VERSION.SDK_INT>=29&&checkSelfPermission(Manifest.permission.ACTIVITY_RECOGNITION)!=PackageManager.PERMISSION_GRANTED){message="Permiso de actividad requerido";return;}
+                Sensor step=sensors==null?null:sensors.getDefaultSensor(Sensor.TYPE_STEP_COUNTER);
+                sensorSince=now;
+                if(step==null||!sensors.registerListener(this,step,SensorManager.SENSOR_DELAY_NORMAL)){message="Sensor de pasos no disponible";return;}
+                registered=true;counter.resume();message="Esperando nueva lectura inicial…";
+                if(gpsRequested)startGps();startHeart();
+            }catch(RuntimeException ex){stopSensors();counter.pause(now);message="No se pudo reanudar";}
+        }
+        getSystemService(NotificationManager.class).notify(NOTIFICATION,notification());
     }
     boolean running(){return running;}
     int steps(){return counter==null?-1:counter.steps();}
@@ -114,15 +159,23 @@ public final class WorkoutService extends Service implements SensorEventListener
     boolean canSave(){return running&&counter.canSave(SystemClock.elapsedRealtime());}
     void finishFromUi(boolean save){if(running)finishSession(save,save?"Sesión finalizada":"Sesión descartada");}
     @Override public void onSensorChanged(SensorEvent event){
-        if(!running||event.sensor.getType()!=Sensor.TYPE_STEP_COUNTER||event.values.length==0)return;
-        WorkoutCounter.Result result=counter.accept(event.values[0],SystemClock.elapsedRealtime(),System.currentTimeMillis()/1000);
+        if(!running||counter.paused()||event.values.length==0)return;
+        long now=SystemClock.elapsedRealtime(),stamp=event.timestamp/1000000L;
+        if(stamp<sensorSince||stamp>now)return;
+        if(counter.expired(now)){finishSession(true,"Límite de una hora");return;}
+        if(event.sensor.getType()==Sensor.TYPE_HEART_RATE){
+            if(heartRegistered&&counter.segmentStart()>=0&&stamp>=counter.segmentStart()&&event.accuracy>SensorManager.SENSOR_STATUS_UNRELIABLE)pulse.accept(event.values[0],stamp,now);
+            else if(pulse!=null)pulse.clearCurrent();return;
+        }
+        if(event.sensor.getType()!=Sensor.TYPE_STEP_COUNTER)return;
+        WorkoutCounter.Result result=counter.accept(event.values[0],now,System.currentTimeMillis()/1000);
         if(result==WorkoutCounter.Result.EXPIRED){finishSession(true,"Límite de una hora");return;}
         if(result==WorkoutCounter.Result.RESET||result==WorkoutCounter.Result.LIMIT){finishSession(false,"Contador reiniciado o fuera del límite; sesión descartada");return;}
         if(result==WorkoutCounter.Result.INVALID)return;
         message="Entrenamiento activo · "+counter.steps()+" pasos";
 
     }
-    @Override public void onAccuracyChanged(Sensor sensor,int accuracy){}
+    @Override public void onAccuracyChanged(Sensor sensor,int accuracy){if(sensor.getType()==Sensor.TYPE_HEART_RATE&&accuracy==SensorManager.SENSOR_STATUS_UNRELIABLE&&pulse!=null)pulse.clearCurrent();}
     private Notification notification(){
         int flags=PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE;
         Intent open=new Intent(this,StepSessionActivity.class).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP);
@@ -130,14 +183,13 @@ public final class WorkoutService extends Service implements SensorEventListener
         Intent save=new Intent(this,WorkoutService.class).setAction(SAVE).setData(android.net.Uri.parse("ricefish://workout/"+sessionId+"/save")).putExtra("session",sessionId);
         Intent discard=new Intent(this,WorkoutService.class).setAction(DISCARD).setData(android.net.Uri.parse("ricefish://workout/"+sessionId+"/discard")).putExtra("session",sessionId);
         return new Notification.Builder(this,CHANNEL).setSmallIcon(android.R.drawable.ic_media_play)
-            .setContentTitle("RicefishOS · Actividad activa").setContentText("Tocá para ver el entrenamiento")
+            .setContentTitle(paused()?"RicefishOS · Actividad en pausa":"RicefishOS · Actividad activa").setContentText("Tocá para ver el entrenamiento")
             .setVisibility(Notification.VISIBILITY_PRIVATE).setOngoing(true).setOnlyAlertOnce(true).setContentIntent(content)
             .addAction(new Notification.Action.Builder(null,"Guardar",PendingIntent.getService(this,55,save,flags)).build())
             .addAction(new Notification.Action.Builder(null,"Descartar",PendingIntent.getService(this,56,discard,flags)).build()).build();
     }
     private void finishSession(boolean save,String reason){
-        running=false;main.removeCallbacks(timeout);stopGps();
-        if(registered){sensors.unregisterListener(this);registered=false;}
+        running=false;main.removeCallbacks(timeout);stopSensors();
         message=reason;
         if(save){
             long now=SystemClock.elapsedRealtime();
@@ -146,25 +198,25 @@ public final class WorkoutService extends Service implements SensorEventListener
                 boolean historySaved=false;
                 AtomicFile latest=new AtomicFile(new File(getFilesDir(),"step-session.json"));FileOutputStream out=null;
                 try{
-                    JSONObject row=new JSONObject().put("id",sessionId).put("steps",counter.steps()).put("start",counter.startEpoch()).put("end",counter.startEpoch()+counter.elapsed(now)/1000);
+                    JSONObject row=new JSONObject().put("id",sessionId).put("steps",counter.steps()).put("start",counter.startEpoch()).put("end",counter.startEpoch()+counter.wallElapsed(now)/1000).put("activeSeconds",counter.elapsed(now)/1000);
                     if(!kind.isEmpty())row.put("workout",kind);
                     if(gps!=null&&gps.hasDistance()){
                         long distance=Math.round(gps.meters()),duration=counter.elapsed(now)/1000;
                         if(distance>0&&distance<=43200&&distance<=duration*12+1)row.put("distanceMeters",distance);
                     }
+                    if(pulse!=null&&pulse.count()>0)row.put("heartSamples",pulse.count()).put("heartAverage",pulse.average()).put("heartMin",pulse.min()).put("heartMax",pulse.max());
                     new HealthHistory(this).save(row);historySaved=true;
                     out=latest.startWrite();out.write(row.toString().getBytes(StandardCharsets.UTF_8));latest.finishWrite(out);out=null;
                     message=reason+" · guardado en Historial";
                 }catch(Exception e){if(out!=null)latest.failWrite(out);message=historySaved?"Guardado en Historial; exportación rápida no disponible":"No se pudo guardar; revisá el historial";}
             }
         }
-        counter=null;gps=null;gpsRequested=false;
+        counter=null;gps=null;pulse=null;gpsRequested=false;heartRequested=false;
         getSharedPreferences("workout_status",MODE_PRIVATE).edit().putBoolean("active",false).putString("message",message).apply();
         stopForeground(STOP_FOREGROUND_REMOVE);stopSelf();
     }
     @Override public void onDestroy(){
-        main.removeCallbacksAndMessages(null);stopGps();gps=null;
-        if(registered&&sensors!=null)sensors.unregisterListener(this);
+        main.removeCallbacksAndMessages(null);stopSensors();gps=null;pulse=null;
         if(running)getSharedPreferences("workout_status",MODE_PRIVATE).edit().putBoolean("active",false).putString("message","Sesión interrumpida; no se guardaron datos parciales").apply();
         running=false;registered=false;super.onDestroy();
     }
