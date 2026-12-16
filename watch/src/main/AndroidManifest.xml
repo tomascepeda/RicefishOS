@@ -19,6 +19,7 @@
             <intent-filter><action android:name="android.service.wallpaper.WallpaperService"/><category android:name="com.google.android.wearable.watchface.category.WATCH_FACE"/></intent-filter>
         </service>
         <service android:name=".BridgeService" android:exported="false" android:foregroundServiceType="connectedDevice"/>
+        <activity android:name=".ActivityStatsActivity" android:exported="false"/>
         <activity android:name=".HealthHistoryActivity" android:exported="false"/>
         <activity android:name=".HeartRateActivity" android:exported="false"/>
         <activity android:name=".ClockToolsActivity" android:exported="false"/>

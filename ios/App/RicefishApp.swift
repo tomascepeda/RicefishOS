@@ -22,12 +22,12 @@ struct ContentView: View {
                 Section("Actividad") {
                     Toggle("Guardar próxima sesión de solo pasos automáticamente",isOn:$autoSaveNext).disabled(saving)
                     Text("Solo pasos, una sesión, con el iPhone abierto. Pulso y entrenamientos requieren confirmación.").font(.caption)
-                    Button("Buscar reloj por Bluetooth") { autoSaveRequested=false;transfer.scan() }.disabled(saving)
+                    Button("Buscar reloj por Bluetooth") { autoSaveRequested=false;music.stop();transfer.scan() }.disabled(saving)
                     ForEach(transfer.watches) { watch in
                         Button(watch.name) { autoSaveRequested=autoSaveNext;autoSaveNext=false;transfer.connect(watch) }.disabled(saving)
                     }
                     Text(transfer.status).font(.footnote)
-                    Button("Cancelar búsqueda") { autoSaveRequested=false;transfer.stop() }
+                    Button("Cancelar búsqueda") { autoSaveRequested=false;autoSaveNext=false;transfer.stop() }
                     Button("Importar sesión JSON") { autoSaveRequested=false;transfer.stop();importing=true }.disabled(saving)
                     if let s=session {
                         switch s {
@@ -48,7 +48,7 @@ struct ContentView: View {
                 }
                 Section("Música") {
                     Text("Comparte la pista actual de Apple Music con el reloj. No incluye Spotify ni otras apps.").font(.caption)
-                    Button("Compartir música") { music.prepare() }.disabled(saving)
+                    Button("Compartir música") { autoSaveRequested=false;transfer.stop();music.prepare() }.disabled(saving)
                     ForEach(music.watches) { watch in Button(watch.name) { music.send(watch) } }
                     Text(music.status).font(.footnote)
                     Button("Cancelar música") { music.stop() }

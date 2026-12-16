@@ -15,7 +15,8 @@ import org.json.JSONObject;
 public final class StepSessionActivity extends Activity implements SensorEventListener {
     private SensorManager manager;
     private Sensor counter;
-    private TextView status;
+    private TextView status,elapsedView;
+    private final Runnable elapsedTick=new Runnable(){public void run(){if(!measuring)return;if(baseline>=0){long elapsed=SystemClock.elapsedRealtime()-startElapsed;elapsedView.setText(ClockMath.format(elapsed,false));}handler.postDelayed(this,1000);}};
     private ProgressRing ring;
     private static final int SESSION_GOAL=1000;
     private Button start,finish;
@@ -31,6 +32,7 @@ public final class StepSessionActivity extends Activity implements SensorEventLi
         counter=manager.getDefaultSensor(Sensor.TYPE_STEP_COUNTER);
         LinearLayout layout=new LinearLayout(this);layout.setOrientation(1);layout.setPadding(WatchUi.dp(this,14),WatchUi.dp(this,8),WatchUi.dp(this,14),WatchUi.dp(this,14));ScrollView scroll=new ScrollView(this);scroll.addView(layout);setContentView(scroll);
         layout.addView(WatchUi.heading(this,"Entrenamiento"));
+        elapsedView=WatchUi.text(this,"00:00",32,WatchUi.INK);elapsedView.setGravity(android.view.Gravity.CENTER);WatchUi.add(layout,elapsedView);
         workout=new Spinner(this);workout.setAdapter(new ArrayAdapter<String>(this,android.R.layout.simple_spinner_dropdown_item,new String[]{"Solo pasos","Caminata","Carrera","Otro"}));WatchUi.add(layout,workout);
         ring=new ProgressRing(this);LinearLayout.LayoutParams ringParams=new LinearLayout.LayoutParams(WatchUi.dp(this,100),WatchUi.dp(this,100));ringParams.gravity=android.view.Gravity.CENTER;layout.addView(ring,ringParams);ring.setProgress(-1,SESSION_GOAL,"pasos",WatchUi.GREEN);
         TextView goal=WatchUi.text(this,"Meta de esta sesión: 1.000 pasos",11,WatchUi.MUTED);goal.setGravity(android.view.Gravity.CENTER);WatchUi.add(layout,goal);
@@ -49,7 +51,7 @@ public final class StepSessionActivity extends Activity implements SensorEventLi
         workoutKind=new String[]{"","walking","running","other"}[workout.getSelectedItemPosition()];workout.setEnabled(false);baseline=-1;last=-1;measuring=true;ring.setProgress(-1,SESSION_GOAL,"pasos",WatchUi.GREEN);
         if(!manager.registerListener(this,counter,SensorManager.SENSOR_DELAY_NORMAL)){cancel("No se pudo iniciar sensor.");return;}
         start.setEnabled(false);finish.setEnabled(false);status.setText("Esperando lectura inicial del sensor…");
-        handler.postDelayed(expiry,3600000);
+        elapsedView.setText("00:00");handler.post(elapsedTick);handler.postDelayed(expiry,3600000);
     }
     @Override public void onSensorChanged(SensorEvent e){
         if(!measuring||e.sensor.getType()!=Sensor.TYPE_STEP_COUNTER||e.values.length==0)return;
@@ -76,7 +78,7 @@ public final class StepSessionActivity extends Activity implements SensorEventLi
         }catch(Exception ex){if(out!=null)file.failWrite(out);cancel(historySaved?"Guardado en Historial; exportación rápida no disponible.":"No se pudo guardar. Revisá el espacio del historial.");}
     }
     private void cancel(String reason){
-        measuring=false;manager.unregisterListener(this);handler.removeCallbacks(expiry);baseline=-1;last=-1;
+        measuring=false;manager.unregisterListener(this);handler.removeCallbacks(expiry);handler.removeCallbacks(elapsedTick);baseline=-1;last=-1;
         workout.setEnabled(true);start.setEnabled(counter!=null);finish.setEnabled(false);status.setText(reason);
     }
     @Override protected void onStop(){if(measuring)cancel("Sesión cancelada al salir.");super.onStop();}
