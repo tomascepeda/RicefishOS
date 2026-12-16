@@ -20,21 +20,25 @@ public final class FlightAlerts extends Worker {
     }
     @Override public Result doWork(){
         Context c=getApplicationContext();JSONObject old=PinnedFlight.read(c);long now=Instant.now().getEpochSecond();
-        if(old==null||old.optLong("alertsUntil")<=now)return Result.success();
+        if(old==null)return Result.success();
+        if(old.optLong("alertsUntil")<=now){PinnedFlight.expire(c,old);return Result.success();}
         try{
             var prefs=c.getSharedPreferences("flight_tracker",Context.MODE_PRIVATE);
             FlightQuery q=new FlightQuery(old.getString("number"),old.getString("date"));
             JSONObject response=FlightActivity.download(prefs.getString("endpoint",""),prefs.getString("token",""),q);
-            JSONArray legs=response.getJSONArray("flights");JSONObject next=null;
+            JSONArray legs=response.getJSONArray("flights");JSONObject exact=null,route=null;int routes=0,exacts=0;
             for(int i=0;i<legs.length();i++){
-                JSONObject row=PinnedFlight.snapshot(q,legs.getJSONObject(i),response);
-                if(row.optString("origin").equals(old.optString("origin"))&&row.optString("destination").equals(old.optString("destination"))&&row.optLong("scheduled")==old.optLong("scheduled")){
-                    if(next!=null)return Result.success();next=row;
+                JSONObject row;
+                try{row=PinnedFlight.snapshot(q,legs.getJSONObject(i),response);}catch(Exception invalid){continue;}
+                if(row.optString("origin").equals(old.optString("origin"))&&row.optString("destination").equals(old.optString("destination"))){
+                    route=row;routes++;
+                    if(row.optLong("scheduled")==old.optLong("scheduled")){exact=row;exacts++;}
                 }
             }
+            JSONObject next=exacts==1?exact:exacts==0&&routes==1?route:null;
             if(next==null||isStopped())return Result.success();
-            boolean changed=old.optLong("departure")!=next.optLong("departure")||FlightCountdown.changed(old.optString("status"),next.optString("status"))||FlightCountdown.changed(old.optString("gate"),next.optString("gate"))||FlightCountdown.changed(old.optString("terminal"),next.optString("terminal"));
-            if(PinnedFlight.update(c,old,next)&&changed&&!isStopped())notifyChange(c);
+            boolean changed=old.optLong("scheduled")!=next.optLong("scheduled")||old.optLong("departure")!=next.optLong("departure")||FlightCountdown.changed(old.optString("status"),next.optString("status"))||FlightCountdown.changed(old.optString("gate"),next.optString("gate"))||FlightCountdown.changed(old.optString("terminal"),next.optString("terminal"));
+            synchronized(PinnedFlight.class){if(!isStopped()&&PinnedFlight.update(c,old,next)&&changed)notifyChange(c);}
         }catch(Exception ignored){}
         return Result.success();
     }
