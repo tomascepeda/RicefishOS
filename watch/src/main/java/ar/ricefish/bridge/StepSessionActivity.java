@@ -16,6 +16,8 @@ public final class StepSessionActivity extends Activity implements SensorEventLi
     private SensorManager manager;
     private Sensor counter;
     private TextView status;
+    private ProgressRing ring;
+    private static final int SESSION_GOAL=1000;
     private Button start,finish;
     private boolean measuring;
     private int baseline=-1,last=-1;
@@ -27,6 +29,8 @@ public final class StepSessionActivity extends Activity implements SensorEventLi
         counter=manager.getDefaultSensor(Sensor.TYPE_STEP_COUNTER);
         LinearLayout layout=new LinearLayout(this);layout.setOrientation(1);layout.setPadding(WatchUi.dp(this,14),WatchUi.dp(this,8),WatchUi.dp(this,14),WatchUi.dp(this,14));ScrollView scroll=new ScrollView(this);scroll.addView(layout);setContentView(scroll);
         layout.addView(WatchUi.heading(this,"Actividad"));
+        ring=new ProgressRing(this);LinearLayout.LayoutParams ringParams=new LinearLayout.LayoutParams(WatchUi.dp(this,100),WatchUi.dp(this,100));ringParams.gravity=android.view.Gravity.CENTER;layout.addView(ring,ringParams);ring.setProgress(-1,SESSION_GOAL,"pasos",WatchUi.GREEN);
+        TextView goal=WatchUi.text(this,"Meta de esta sesión: 1.000 pasos",11,WatchUi.MUTED);goal.setGravity(android.view.Gravity.CENTER);WatchUi.add(layout,goal);
         status=WatchUi.text(this,counter==null?"Sensor de pasos no disponible":"Iniciá una sesión de hasta una hora.",16,WatchUi.GREEN);status.setGravity(android.view.Gravity.CENTER);WatchUi.add(layout,status);
         start=WatchUi.action(this,"Iniciar",0xff23683a,this::request);start.setEnabled(counter!=null);WatchUi.add(layout,start);
         finish=WatchUi.action(this,"Finalizar y exportar",WatchUi.CARD,this::export);finish.setEnabled(false);WatchUi.add(layout,finish);
@@ -39,7 +43,7 @@ public final class StepSessionActivity extends Activity implements SensorEventLi
     @Override public void onRequestPermissionsResult(int r,String[] p,int[] g){super.onRequestPermissionsResult(r,p,g);if(r==7&&g.length>0&&g[0]==PackageManager.PERMISSION_GRANTED)begin();}
     private void begin(){
         if(counter==null||measuring)return;
-        baseline=-1;last=-1;measuring=true;
+        baseline=-1;last=-1;measuring=true;ring.setProgress(-1,SESSION_GOAL,"pasos",WatchUi.GREEN);
         if(!manager.registerListener(this,counter,SensorManager.SENSOR_DELAY_NORMAL)){cancel("No se pudo iniciar sensor.");return;}
         start.setEnabled(false);finish.setEnabled(false);status.setText("Esperando lectura inicial del sensor…");
         handler.postDelayed(expiry,3600000);
@@ -52,7 +56,7 @@ public final class StepSessionActivity extends Activity implements SensorEventLi
         if(last>value){cancel("Contador reiniciado.");return;}
         last=value;int steps=last-baseline;
         if(steps>20000){cancel("Sesión fuera del límite.");return;}
-        status.setText(steps+" pasos");finish.setEnabled(steps>0);
+        status.setText(steps+" pasos");ring.setProgress(steps,SESSION_GOAL,"pasos",WatchUi.GREEN);finish.setEnabled(steps>0);
     }
     @Override public void onAccuracyChanged(Sensor s,int a){}
     private void export(){
