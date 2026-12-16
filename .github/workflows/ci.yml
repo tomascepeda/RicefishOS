@@ -64,8 +64,22 @@ jobs:
           manager=$(find "$sdk/cmdline-tools" -type f -name sdkmanager | sort -V | tail -1)
           image='system-images;android-34;android-wear;x86_64'
           "$manager" --sdk_root="$sdk" 'emulator' "$image"
-          "${manager%/*}/avdmanager" create avd --name ricefish-smoke --package "$image" --device wearos_small_round --force </dev/null
-          "$sdk/emulator/emulator" -list-avds | grep -x ricefish-smoke
+          # Make the CLI and emulator resolve the same AVD directory on the runner.
+          export ANDROID_USER_HOME="$RUNNER_TEMP/ricefish-android"
+          export ANDROID_EMULATOR_HOME="$ANDROID_USER_HOME"
+          export ANDROID_AVD_HOME="$ANDROID_USER_HOME/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          avdmanager="${manager%/*}/avdmanager"
+          "$avdmanager" create avd --name ricefish-smoke --package "$image" --device wearos_small_round --path "$ANDROID_AVD_HOME/ricefish-smoke.avd" --force </dev/null
+          if [[ ! -s "$ANDROID_AVD_HOME/ricefish-smoke.ini" || ! -s "$ANDROID_AVD_HOME/ricefish-smoke.avd/config.ini" ]]; then
+            "$avdmanager" list avd
+            find "$ANDROID_AVD_HOME" -maxdepth 2 -type f -print
+            echo "::error::avdmanager did not create the expected Wear OS configuration"
+            exit 1
+          fi
+          avds=$("$sdk/emulator/emulator" -list-avds)
+          printf '%s\n' "$avds"
+          grep -Fxq ricefish-smoke <<< "$avds" || { echo "::error::Emulator cannot see the created Wear OS device"; exit 1; }
           export PATH="$sdk/platform-tools:$PATH"
           "$sdk/emulator/emulator" -avd ricefish-smoke -port 5554 -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect >"$RUNNER_TEMP/ricefish-emulator.log" 2>&1 &
           emulator_pid=$!
