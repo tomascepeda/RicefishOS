@@ -28,8 +28,15 @@ jobs:
         with:
           gradle-version: '8.9'
       - run: gradle --no-daemon :watch:assembleDebug
+      - name: Record APK version and checksum
+        shell: bash
+        run: |
+          version=$(sed -n "s/.*versionName '\([^']*\)'.*/\1/p" watch/build.gradle)
+          python3 tools/build_manifest.py watch/build/outputs/apk/debug/watch-debug.apk --version "$version" --commit "$GITHUB_SHA" > watch/build/outputs/apk/debug/build-manifest.json
       - uses: actions/upload-artifact@v4
         with:
           name: ricefish-bridge-debug-not-a-rom
-          path: watch/build/outputs/apk/debug/*.apk
+          path: |
+            watch/build/outputs/apk/debug/*.apk
+            watch/build/outputs/apk/debug/build-manifest.json
           if-no-files-found: error
