@@ -6,13 +6,15 @@ public struct StepSession: Codable, Equatable {
     public let start: Int64
     public let end: Int64
     public let workout: String?
-    public init(id: UUID, steps: Int, start: Int64, end: Int64, workout: String? = nil) {
-        self.id=id; self.steps=steps; self.start=start; self.end=end; self.workout=workout
+    public let distanceMeters: Int?
+    public init(id: UUID, steps: Int, start: Int64, end: Int64, workout: String? = nil, distanceMeters: Int? = nil) {
+        self.id=id; self.steps=steps; self.start=start; self.end=end; self.workout=workout; self.distanceMeters=distanceMeters
     }
     public func validate(now: Int64 = Int64(Date().timeIntervalSince1970)) throws {
         guard start >= 0, end > start, end <= now + 60,
               end-start <= 3600, (1...20000).contains(steps),
-              workout.map({ ["walking","running","other"].contains($0) }) ?? true else {
+              (workout.map({ ["walking","running","other"].contains($0) }) ?? true),
+              (distanceMeters.map({ $0 > 0 && $0 <= 43200 && Double($0) <= Double(end-start)*12+1 && (workout == "walking" || workout == "running") }) ?? true) else {
             throw ValidationError.invalidSession
         }
     }
