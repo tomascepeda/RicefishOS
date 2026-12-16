@@ -1,7 +1,7 @@
 name: Stock firmware research
 on:
   push:
-    paths: ['.github/workflows/stock-research.yml']
+    paths: ['.github/workflows/stock-research.yml', 'tools/fetch_stock.py', 'tools/research_stock.py']
   workflow_dispatch:
 permissions:
   contents: read
