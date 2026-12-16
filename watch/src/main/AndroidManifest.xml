@@ -6,6 +6,7 @@
     <uses-permission android:name="android.permission.BLUETOOTH_CONNECT"/>
     <uses-permission android:name="android.permission.BLUETOOTH_ADVERTISE"/>
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_HEALTH"/>
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
     <uses-permission android:name="android.permission.ACTIVITY_RECOGNITION"/>
     <uses-permission android:name="android.permission.BODY_SENSORS"/>
@@ -18,6 +19,7 @@
             <meta-data android:name="com.google.android.wearable.watchface.preview_circular" android:resource="@drawable/ricefish_face_preview"/>
             <intent-filter><action android:name="android.service.wallpaper.WallpaperService"/><category android:name="com.google.android.wearable.watchface.category.WATCH_FACE"/></intent-filter>
         </service>
+        <service android:name=".WorkoutService" android:exported="false" android:foregroundServiceType="health"/>
         <service android:name=".BridgeService" android:exported="false" android:foregroundServiceType="connectedDevice"/>
         <activity android:name=".ActivityStatsActivity" android:exported="false"/>
         <activity android:name=".HealthHistoryActivity" android:exported="false"/>
