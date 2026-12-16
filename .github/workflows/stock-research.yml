@@ -45,6 +45,11 @@ jobs:
             fi
             e2fsck -fn "$image" > "research-report/$part-fsck.txt" 2>&1
           done
+      - name: Audit original AVB descriptors and SELinux contexts
+        run: |
+          python3 -m tools.avb_inventory firmware/stock.zip --images firmware/lab-images > research-report/avb-inventory.json
+          python3 -m tools.selinux_audit firmware/lab-images/system.lab.img > research-report/selinux-audit.json
+          cat research-report/avb-inventory.json research-report/selinux-audit.json
       - name: Prepare Android SDK
         shell: bash
         run: |
