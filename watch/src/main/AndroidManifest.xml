@@ -15,7 +15,13 @@
     <uses-permission android:name="android.permission.ACTIVITY_RECOGNITION"/>
     <uses-permission android:name="android.permission.BODY_SENSORS"/>
     <uses-feature android:name="android.hardware.sensor.heartrate" android:required="false"/>
-    <queries><intent><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent></queries>
+    <queries>
+        <intent><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent>
+        <package android:name="com.android.vending"/>
+        <package android:name="com.google.android.gms"/>
+        <package android:name="com.google.android.apps.maps"/>
+        <package android:name="com.spotify.music"/>
+    </queries>
     <application android:label="RicefishOS" android:theme="@style/RicefishTheme" android:allowBackup="false">
         <service android:name=".RicefishFaceService" android:label="@string/ricefish_face_name" android:permission="android.permission.BIND_WALLPAPER" android:exported="true">
             <meta-data android:name="android.service.wallpaper" android:resource="@xml/ricefish_face"/>
@@ -25,6 +31,7 @@
         </service>
         <service android:name=".WorkoutService" android:exported="false" android:foregroundServiceType="health|location"/>
         <service android:name=".BridgeService" android:exported="false" android:foregroundServiceType="connectedDevice"/>
+        <activity android:name=".NativeAppsActivity" android:exported="false"/>
         <activity android:name=".ActivityStatsActivity" android:exported="false"/>
         <activity android:name=".HealthHistoryActivity" android:exported="false"/>
         <activity android:name=".HeartRateActivity" android:exported="false"/>
