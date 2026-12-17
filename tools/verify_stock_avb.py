@@ -74,7 +74,11 @@ def assess(ota, images, tool, modified=None):
     with tempfile.TemporaryDirectory(prefix="ricefish-avb-") as temp:
         folder = Path(temp)
         names = stage(ota, images, folder)
+        stock_digests = {name: digest(folder / name) for name in names}
         stock_result = verify_staged(tool.resolve(), folder / "vbmeta.img")
+        if any(digest(folder / name) != value for name, value in stock_digests.items()):
+            raise ValueError("Stock input changed during AVB verification")
+        modified_digest = None
         modified_result = None
         if modified is not None:
             if (not modified.is_file() or modified.is_symlink()
@@ -83,10 +87,17 @@ def assess(ota, images, tool, modified=None):
                 raise ValueError("Expected a separate, equally sized lab copy of system")
             (folder / "system.img").unlink()
             (folder / "system.img").symlink_to(modified.resolve())
+            modified_digest = digest(modified)
             modified_result = verify_staged(tool.resolve(), folder / "vbmeta.img")
+            if digest(modified) != modified_digest or any(
+                    digest(folder / name) != value for name, value in stock_digests.items()
+                    if name != "system.img"):
+                raise ValueError("Modified inputs changed during AVB verification")
     return {
         "format": "ricefish-stock-avb-research-v1",
         "staged_images": names,
+        "stock_input_sha256": stock_digests,
+        "modified_system_input_sha256": modified_digest,
         "stock": stock_result,
         "modified_system": modified_result,
         "independently_trusted_boot_key": False,
