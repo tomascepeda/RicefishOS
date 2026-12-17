@@ -30,3 +30,12 @@ The separate lab reconstruction and patch tools require further verification aga
 APK SHA-256: `4862e54d93c377ac935c5a7673d8232914f1b46eceb07101fdfe042b59bd289b`. Destination: `/system/app/RicefishBridge/RicefishBridge.apk`.
 
 [Research reports artifact](https://github.com/tomascepeda/RicefishOS/actions/runs/49811248833/artifacts/17005793252) (expires according to CI retention). The binary was deleted from the runner after the experiment; it was not uploaded or committed. These are research copies with unspecified/erased blocks zero-filled, not proven exact flash images. Physical partition sizes, SELinux labels, AVB chain, OEM certificate trust, bootability, recovery and rollback remain unverified. No flashable release was generated.
+
+## AVB comparison on the real stock image — 2026-12-16
+
+[Real stock image lab run 49908977601](https://github.com/tomascepeda/RicefishOS/actions/runs/49908977601) on commit `9f7688581c2e502c581e6f0355a9d23d54f11ade` ran AOSP avbtool on the reconstructed OTA and on the separate system image containing the debug APK. The APK was 82,435,025 bytes; it was inserted successfully after adjusting the bounded lab input limit. Only the [JSON research reports](https://github.com/tomascepeda/RicefishOS/actions/runs/49908977601/artifacts/17050027654) were uploaded.
+
+- **Stock:** avbtool checked the root and system footer signatures against their respective embedded keys, the boot and dtbo hashes, and the system and vendor hashtrees. The tool followed the system chain; no independently expected chained key or rollback slot was supplied. This is not an independently verified device trust chain.
+- **Modified:** the same stock metadata rejected the modified system hashtree. The original signature cannot authenticate this modified filesystem. The result does not establish what alternate signing or boot policies the physical E3 supports.
+
+Before installing any ROM, read the matching E3 build, partition map and supported recovery/restore path on the device without writes. Do not reuse stock authentication on altered images. No bootable or flashable ROM was generated.

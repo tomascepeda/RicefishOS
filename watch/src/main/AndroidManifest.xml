@@ -15,8 +15,11 @@
     <uses-permission android:name="android.permission.INTERNET"/>
     <uses-permission android:name="android.permission.ACTIVITY_RECOGNITION"/>
     <uses-permission android:name="android.permission.BODY_SENSORS"/>
+    <uses-permission android:name="android.permission.BODY_SENSORS_BACKGROUND"/>
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
     <uses-feature android:name="android.hardware.sensor.heartrate" android:required="false"/>
     <queries>
+        <package android:name="com.google.android.wearable.healthservices"/>
         <intent><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent>
         <package android:name="com.android.vending"/>
         <package android:name="com.google.android.gms"/>
@@ -30,8 +33,22 @@
             <meta-data android:name="com.google.android.wearable.watchface.preview_circular" android:resource="@drawable/ricefish_face_preview"/>
             <intent-filter><action android:name="android.service.wallpaper.WallpaperService"/><category android:name="com.google.android.wearable.watchface.category.WATCH_FACE"/></intent-filter>
         </service>
+        <receiver android:name=".HealthBootReceiver" android:exported="true"><intent-filter><action android:name="android.intent.action.BOOT_COMPLETED"/></intent-filter></receiver>
+        <service android:name=".PlatformHealthService" android:exported="true" android:permission="com.google.android.wearable.healthservices.permission.PASSIVE_DATA_BINDING"/>
+        <activity android:name=".SmartStackActivity" android:exported="false"/>
+        <activity android:name=".FocusActivity" android:exported="false"/>
+        <activity android:name=".PlatformHealthActivity" android:exported="false"/>
+        <activity android:name=".TimedWorkoutActivity" android:exported="false"/>
+        <activity android:name=".StressCheckActivity" android:exported="false"/>
+        <service android:name=".DailyHealthService" android:exported="false" android:foregroundServiceType="health"/>
+        <activity android:name=".DailyHealthActivity" android:exported="false"/>
+        <activity android:name=".SleepDiaryActivity" android:exported="false"/>
+        <activity android:name=".HealthSensorsActivity" android:exported="false"/>
         <service android:name=".WorkoutService" android:exported="false" android:foregroundServiceType="health|location"/>
         <service android:name=".BridgeService" android:exported="false" android:foregroundServiceType="connectedDevice"/>
+        <activity android:name=".HealthBatchActivity" android:exported="false"/>
+        <activity android:name=".CallAudioActivity" android:exported="false"/>
+        <activity android:name=".PhoneToolsActivity" android:exported="false"/>
         <activity android:name=".TravelModeActivity" android:exported="false"/>
         <activity android:name=".TranslateActivity" android:exported="false"/>
         <activity android:name=".TicketsActivity" android:exported="false"/>
@@ -57,6 +74,7 @@
         <activity android:name=".FacePreviewActivity" android:exported="false"/>
         <activity android:name=".PairingActivity" android:exported="false"/>
         <activity android:name=".MediaReceiveActivity" android:exported="false"/>
+        <activity android:name=".AmsActivity" android:exported="false"/>
         <activity android:name=".MediaActivity" android:exported="false"/>
         <activity android:name=".StepTransferActivity" android:exported="false"/>
         <activity android:name=".StepSessionActivity" android:exported="false"/>

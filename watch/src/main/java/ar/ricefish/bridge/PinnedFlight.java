@@ -21,7 +21,7 @@ final class PinnedFlight {
         long now=Instant.now().getEpochSecond();
         if(scheduled==null||fetched.getEpochSecond()>now+300||fetched.getEpochSecond()<now-MAX_CACHE)throw new IllegalArgumentException();
         return new JSONObject().put("number",q.number()).put("date",q.date()).put("origin",origin).put("destination",destination)
-            .put("scheduled",scheduled.getEpochSecond()).put("departure",(revised==null?scheduled:revised).getEpochSecond()).put("fetched",fetched.getEpochSecond())
+            .put("scheduled",scheduled.getEpochSecond()).put("departure",(revised==null?scheduled:revised).getEpochSecond()).put("hasRevisedDeparture",revised!=null).put("fetched",fetched.getEpochSecond())
             .put("gate",field(leg,"gate")).put("terminal",field(leg,"terminal")).put("status",field(leg,"status"));
     }
     static synchronized void pin(Context c,JSONObject row)throws JSONException{

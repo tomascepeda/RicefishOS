@@ -14,9 +14,13 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: ar.ricefish.companion
         SWIFT_VERSION: "5.0"
         GENERATE_INFOPLIST_FILE: YES
-        INFOPLIST_KEY_NSBluetoothAlwaysUsageDescription: "Compartir música y recibir sesiones del reloj que selecciones."
+        INFOPLIST_KEY_NSBluetoothAlwaysUsageDescription: "Compartir datos seleccionados y conectar las herramientas del reloj."
         INFOPLIST_KEY_NSAppleMusicUsageDescription: "Leer la pista actual de Música cuando elijas compartirla."
-        INFOPLIST_KEY_NSHealthUpdateUsageDescription: "Guardar pasos, entrenamientos, distancia GPS y lecturas de pulso que selecciones."
+        INFOPLIST_KEY_NSHealthUpdateUsageDescription: "Guardar pasos, entrenamientos, distancia GPS, intervalos de sueño y lecturas de pulso que selecciones."
         INFOPLIST_KEY_NSHealthShareUsageDescription: "RicefishOS no consulta tus registros de Salud."
+        INFOPLIST_KEY_NSCameraUsageDescription: "Mostrar la cámara y capturar fotos cuando habilites el control remoto."
+        INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription: "Guardar únicamente las fotos que decidas conservar."
+        INFOPLIST_KEY_NSCalendarsUsageDescription: "Mostrar próximos eventos para que elijas cuál enviar al reloj."
+        INFOPLIST_KEY_NSCalendarsFullAccessUsageDescription: "Consultar próximos eventos y compartir únicamente el que selecciones."
         CODE_SIGN_ENTITLEMENTS: App/Ricefish.entitlements
         TARGETED_DEVICE_FAMILY: "1"

@@ -15,22 +15,23 @@ public final class MainActivity extends Activity {
     private BridgeService bridge;
     private boolean bound,started;
     private TextView status;
-    private LinearLayout events;
+    private LinearLayout events,calls;
+    private java.util.List<BridgeService.CallCard> lastCalls=java.util.Collections.emptyList();
     private java.util.List<String> lastCards=java.util.Collections.emptyList();
     private LinearLayout devices;
-    private Switch background,preview,alerts;
+    private Switch background,preview,alerts,callActions;
     private final Runnable refresh=new Runnable(){public void run(){
         if(!started)return;
-        if(bridge!=null){status.setText(bridge.state());renderCards(bridge.notificationCards());}
+        if(bridge!=null){status.setText(bridge.state());renderCards(bridge.notificationCards());renderCalls(bridge.callCards());}
         main.postDelayed(this,750);
     }};
     private final ServiceConnection connection=new ServiceConnection(){
         public void onServiceConnected(ComponentName n,IBinder b){
             if(!started)return;
             bridge=((BridgeService.LocalBinder)b).service();bridge.setVisible(true);
-            background.setChecked(bridge.isBackground());alerts.setChecked(bridge.isAlerts());preview.setChecked(false);
+            background.setChecked(bridge.isBackground());alerts.setChecked(bridge.isAlerts());preview.setChecked(false);callActions.setChecked(bridge.isCallActions());
         }
-        public void onServiceDisconnected(ComponentName n){bridge=null;renderCards(java.util.Collections.emptyList());status.setText("Servicio desconectado");}
+        public void onServiceDisconnected(ComponentName n){bridge=null;renderCards(java.util.Collections.emptyList());renderCalls(java.util.Collections.emptyList());status.setText("Servicio desconectado");}
     };
     @Override public void onCreate(Bundle state){
         super.onCreate(state);getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
@@ -38,17 +39,41 @@ public final class MainActivity extends Activity {
         body.setOrientation(1);body.setPadding(WatchUi.dp(this,14),WatchUi.dp(this,8),WatchUi.dp(this,14),WatchUi.dp(this,14));scroll.setVerticalScrollBarEnabled(false);scroll.addView(body);setContentView(scroll);
         body.addView(WatchUi.heading(this,"Notificaciones"));
         status=WatchUi.text(this,"Conectando…",12,WatchUi.MUTED);status.setGravity(android.view.Gravity.CENTER);WatchUi.add(body,status);
+        calls=new LinearLayout(this);calls.setOrientation(1);body.addView(calls);
         events=new LinearLayout(this);events.setOrientation(1);body.addView(events);renderCards(java.util.Collections.emptyList());
         body.addView(WatchUi.heading(this,"Conexión"));
-        background=new Switch(this);background.setText("Mantener conexión");styleSwitch(background);WatchUi.add(body,background);
+        background=new Switch(this);background.setText("Mantener conexión y recordar iPhone");styleSwitch(background);WatchUi.add(body,background);
         background.setOnCheckedChangeListener((v,on)->{if(bridge!=null)bridge.setBackground(on);});
         alerts=new Switch(this);alerts.setText("Avisos en segundo plano");styleSwitch(alerts);WatchUi.add(body,alerts);
         alerts.setOnCheckedChangeListener((v,on)->{if(bridge!=null)bridge.setAlerts(on);});
         preview=new Switch(this);preview.setText("Texto privado (solo aquí)");styleSwitch(preview);WatchUi.add(body,preview);
         preview.setOnCheckedChangeListener((v,on)->{if(bridge!=null)bridge.setPreview(on);});
-        WatchUi.add(body,WatchUi.action(this,"Desconectar",0xff572020,()->{if(bridge!=null)bridge.stopSession();preview.setChecked(false);background.setChecked(false);alerts.setChecked(false);}));
+        callActions=new Switch(this);callActions.setText("Acciones de iPhone (solo aquí)");styleSwitch(callActions);WatchUi.add(body,callActions);
+        callActions.setOnCheckedChangeListener((v,on)->{if(bridge!=null)bridge.setCallActions(on);});
+        WatchUi.add(body,WatchUi.text(this,"Acciones según las etiquetas de iOS; no permite redactar respuestas libres.",11,WatchUi.MUTED));
+        WatchUi.add(body,WatchUi.action(this,"Reconectar iPhone recordado",WatchUi.CARD,this::resumePhone));
+        WatchUi.add(body,WatchUi.action(this,"Desconectar",0xff572020,()->{if(bridge!=null){bridge.forget();bridge.stopSession();}preview.setChecked(false);callActions.setChecked(false);background.setChecked(false);alerts.setChecked(false);}));
         WatchUi.add(body,WatchUi.action(this,"Vincular / Bluetooth",WatchUi.CARD,()->startActivity(new Intent(this,PairingActivity.class))));
+        WatchUi.add(body,WatchUi.action(this,"Audio de llamadas",WatchUi.CARD,()->startActivity(new Intent(this,CallAudioActivity.class))));
         devices=new LinearLayout(this);devices.setOrientation(1);body.addView(devices);
+    }
+    private void resumePhone(){
+        if(bridge==null)return;
+        try{if(!bridge.resumeRemembered()){status.setText("No hay iPhone recordado y vinculado");return;}
+            background.setChecked(true);startForegroundService(new Intent(this,BridgeService.class));bridge.setPreview(preview.isChecked());bridge.setCallActions(callActions.isChecked());
+        }catch(RuntimeException e){bridge.stopSession();status.setText("No se pudo reconectar");}
+    }
+    private void renderCalls(java.util.List<BridgeService.CallCard> values){
+        if(values.equals(lastCalls)&&calls.getChildCount()>0)return;
+        lastCalls=new java.util.ArrayList<>(values);calls.removeAllViews();
+        for(BridgeService.CallCard card:values){
+            WatchUi.add(calls,WatchUi.heading(this,Ancs.category(card.category())));
+            if(!card.positive().isEmpty())WatchUi.add(calls,WatchUi.action(this,card.positive(),0xff216b38,()->confirmCall(card,0,card.positive())));
+            if(!card.negative().isEmpty())WatchUi.add(calls,WatchUi.action(this,card.negative(),0xff8b2626,()->confirmCall(card,1,card.negative())));
+        }
+    }
+    private void confirmCall(BridgeService.CallCard card,int action,String label){
+        new android.app.AlertDialog.Builder(this).setTitle("Acción de iPhone").setMessage(label+" · ¿Confirmar?").setNegativeButton("Cancelar",null).setPositiveButton("Confirmar",(d,w)->{if(bridge==null||!bridge.perform(card,action,label))Toast.makeText(this,"La acción ya no está disponible",Toast.LENGTH_SHORT).show();}).show();
     }
     private void styleSwitch(Switch toggle){
         toggle.setTextSize(13);toggle.setPadding(WatchUi.dp(this,10),WatchUi.dp(this,10),WatchUi.dp(this,10),WatchUi.dp(this,10));
@@ -77,7 +102,7 @@ public final class MainActivity extends Activity {
     }
     @Override protected void onStop(){
         started=false;main.removeCallbacks(refresh);if(bridge!=null)bridge.setVisible(false);
-        if(bound)unbindService(connection);bound=false;bridge=null;renderCards(java.util.Collections.emptyList());preview.setChecked(false);super.onStop();
+        if(bound)unbindService(connection);bound=false;bridge=null;renderCards(java.util.Collections.emptyList());renderCalls(java.util.Collections.emptyList());preview.setChecked(false);callActions.setChecked(false);super.onStop();
     }
     @Override public void onRequestPermissionsResult(int r,String[] p,int[] g){
         super.onRequestPermissionsResult(r,p,g);if(r==1&&g.length>0&&g[0]==PackageManager.PERMISSION_GRANTED)showDevices();
@@ -91,7 +116,7 @@ public final class MainActivity extends Activity {
                 if(bridge==null){status.setText("Servicio iniciándose");return;}
                 try{
                     if(bridge.select(d,background.isChecked())){
-                        startForegroundService(new Intent(this,BridgeService.class));bridge.setPreview(preview.isChecked());
+                        startForegroundService(new Intent(this,BridgeService.class));bridge.setPreview(preview.isChecked());bridge.setCallActions(callActions.isChecked());
                     }
                 }catch(SecurityException|IllegalStateException ex){bridge.stopSession();status.setText("No se pudo iniciar Bluetooth");}
             });

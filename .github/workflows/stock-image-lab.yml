@@ -29,6 +29,7 @@ jobs:
           mkdir -p reports
           python3 tools/verify_ota_signature.py firmware/stock.zip --trusted-cert-sha256 fb071680698dc784f0382d557eae5bca169ba6d895a848e59e33d0f50e7e6d1d > reports/catalog-signature.json
       - name: Reconstruct actual partitions for offline analysis
+        id: reconstruct
         run: |
           python3 -m tools.reconstruct_lab firmware/stock.zip --fingerprint 'Mobvoi/ricefish/ricefish:11/RMKB.240228.004/239:user/release-keys' --output firmware/lab-images
           cp firmware/lab-images/manifest.json reports/extraction.json
@@ -63,8 +64,23 @@ jobs:
             fi
           done
           test -n "$parent"
-          python3 -m tools.patch_ext4_lab --system "$system" --apk watch/build/outputs/apk/debug/watch-debug.apk --parent "$parent" --output firmware/system-modified.lab.img --apksigner "$ANDROID_HOME/build-tools/35.0.0/apksigner" --aapt "$ANDROID_HOME/build-tools/35.0.0/aapt" > reports/modified.json
+          apk=watch/build/outputs/apk/debug/watch-debug.apk
+          stat --printf="Lab APK: %s bytes\n" "$apk"
+          python3 -m tools.patch_ext4_lab --system "$system" --apk "$apk" --parent "$parent" --output firmware/system-modified.lab.img --apksigner "$ANDROID_HOME/build-tools/35.0.0/apksigner" --aapt "$ANDROID_HOME/build-tools/35.0.0/aapt" > reports/modified.json
           cat reports/modified.json
+      - name: Compare available images against original AVB
+        if: always() && !cancelled() && steps.reconstruct.outcome == 'success'
+        shell: bash
+        run: |
+          verifier="$RUNNER_TEMP/avbtool.py"
+          curl -fsSL --max-time 60 'https://android.googlesource.com/platform/external/avb/+/c165cac85bdb1a4726c5ec72c92a45495ed70d08/avbtool.py?format=TEXT' | base64 -d > "$verifier"
+          args=()
+          if [[ -f firmware/system-modified.lab.img ]]; then
+            args+=(--modified-system firmware/system-modified.lab.img)
+          fi
+          python3 -m tools.verify_stock_avb firmware/stock.zip --images firmware/lab-images --avbtool "$verifier" "${args[@]}" > "$RUNNER_TEMP/avb-report.json"
+          cp "$RUNNER_TEMP/avb-report.json" reports/avb-comparison.json
+          cat reports/avb-comparison.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:
