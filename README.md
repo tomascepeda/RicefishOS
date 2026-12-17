@@ -57,3 +57,13 @@ This computes SHA-256 and checks device metadata, not authenticity. The optional
 - Verify matching stock OTA, partition layout, AVB and tested recovery before generating a full image.
 
 References: [ANCS](https://developer.apple.com/library/archive/documentation/CoreBluetooth/Reference/AppleNotificationCenterServiceSpecification/), [ricefish recovery tree](https://github.com/ONE-WearOS/device_mobvoi_ricefish), [OneOS Wear](https://wear.onetm.ovh/en/OneOSWear/downloads/ricefish/). Not affiliated with Apple, Google or Mobvoi.
+
+## Project documentation and Codex handoff
+
+- [Project mission and requirements](docs/PROJECT.md)
+- [Verified project status](docs/PROJECT_STATUS.md) and [development history](docs/HISTORY.md)
+- [Technical architecture](docs/ARCHITECTURE.md), [decisions](docs/DECISIONS.md) and [prioritized roadmap](docs/ROADMAP.md)
+- [Engineering and testing guide](docs/ENGINEERING.md)
+- [Agent instructions (AGENTS.md)](AGENTS.md) and [Codex initialization prompt](docs/CODEX_INIT.md)
+
+The status document is a dated cross-branch snapshot; check the current Git and CI revisions before treating it as live. The final goal is a recoverable, bootable TicWatch E3 firmware, not merely the prototype APK.
