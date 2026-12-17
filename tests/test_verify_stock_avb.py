@@ -34,6 +34,30 @@ class StockAvbTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "pinned research sample"):
             assess(self.ota, self.images, self.root / "verifier")
 
+    def test_reports_exact_inputs_and_rejects_mutation(self):
+        import hashlib
+        with zipfile.ZipFile(self.ota, "w") as zipf:
+            zipf.writestr("vbmeta.img", b"stock metadata")
+            zipf.writestr("boot.img", b"stock boot")
+        modified = self.root / "modified.img"
+        modified.write_bytes(b"different")
+        stock = {"matches_embedded_avb": True, "exit_code": 0}
+        rejected = {"matches_embedded_avb": False, "exit_code": 1}
+        with patch("tools.verify_stock_avb.STOCK_SHA256",
+                   hashlib.sha256(self.ota.read_bytes()).hexdigest()):
+            with patch("tools.verify_stock_avb.verify_staged", side_effect=[stock, rejected]):
+                report = assess(self.ota, self.images, self.root / "verifier", modified)
+            self.assertEqual(report["modified_system_input_sha256"],
+                             hashlib.sha256(b"different").hexdigest())
+            self.assertEqual(report["stock_input_sha256"]["system.img"],
+                             hashlib.sha256(b"synthetic").hexdigest())
+            def mutate(tool, vbmeta):
+                (vbmeta.parent / "system.img").write_bytes(b"tampered!")
+                return stock
+            with patch("tools.verify_stock_avb.verify_staged", side_effect=mutate):
+                with self.assertRaisesRegex(ValueError, "Stock input changed"):
+                    assess(self.ota, self.images, self.root / "verifier")
+
     def test_refuses_substituted_verifier(self):
         tool = self.root / "verifier"
         tool.write_text("not AOSP")
