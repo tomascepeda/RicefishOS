@@ -1,7 +1,7 @@
 name: Real stock image lab
 on:
   push:
-    paths: ['.github/workflows/stock-image-lab.yml']
+    paths: ['.github/workflows/stock-image-lab.yml', 'tools/verify_stock_avb.py', 'tools/verify_lab_evidence.py', 'tools/firmware_preflight.py']
   workflow_dispatch:
 permissions:
   contents: read
@@ -81,6 +81,11 @@ jobs:
           python3 -m tools.verify_stock_avb firmware/stock.zip --images firmware/lab-images --avbtool "$verifier" "${args[@]}" > "$RUNNER_TEMP/avb-report.json"
           cp "$RUNNER_TEMP/avb-report.json" reports/avb-comparison.json
           cat reports/avb-comparison.json
+      - name: Bind AVB results to exact lab image and APK bytes
+        run: |
+          python3 -m tools.verify_lab_evidence --ota firmware/stock.zip --images firmware/lab-images --modified firmware/system-modified.lab.img --apk watch/build/outputs/apk/debug/watch-debug.apk --reports reports > "$RUNNER_TEMP/verified-lab-evidence.json"
+          cp "$RUNNER_TEMP/verified-lab-evidence.json" reports/verified-lab-evidence.json
+          cat reports/verified-lab-evidence.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:
